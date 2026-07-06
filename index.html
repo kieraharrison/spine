@@ -1,0 +1,1959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Spine — a quiet home for book clubs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+<style>
+:root {
+  --paper: #FAFAFC;
+  --ink: #17171F;
+  --ink-2: #52525E;
+  --ink-3: #8A8A99;
+  --line: #E5E5EE;
+  --card: #FFFFFF;
+  --accent: #6666FF;      /* periwinkle */
+  --accent-soft: #CCCCFF; /* lighter periwinkle */
+  --accent-bg: #F0F0FF;
+  --contrast: #F54166;    /* pink — attention/badges */
+  --contrast-soft: #FEE7EC;
+  --ok: #2D5A44;
+  --ok-soft: #EAF2ED;
+  --warn: #8A6A1F;
+  --warn-soft: #F7F0DE;
+  --radius: 10px;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--paper); }
+.app, .gate, .boot { font-family: var(--font-body); color: var(--ink); background: var(--paper); min-height: 100vh; font-size: 14px; line-height: 1.55; }
+.app { display: flex; }
+button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+button:focus-visible, .input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---- brand & type ---- */
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 19px; display: flex; align-items: center; gap: 9px; cursor: pointer; letter-spacing: -0.01em; }
+.brand.big { font-size: 26px; justify-content: center; margin-bottom: 22px; }
+.brand-mark { width: 9px; height: 24px; background: var(--accent); border-radius: 2px; display: inline-block; }
+.h1 { font-family: var(--font-display); font-weight: 600; font-size: 29px; letter-spacing: -0.02em; margin-bottom: 6px; }
+.sub { color: var(--ink-2); margin-bottom: 14px; max-width: 62ch; }
+.eyebrow { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); margin: 18px 0 8px; }
+.mono { font-family: var(--font-mono); }
+.code { background: var(--accent-bg); color: var(--accent); padding: 1px 6px; border-radius: 4px; font-size: 12px; }
+
+/* ---- layout ---- */
+.side { width: 218px; flex-shrink: 0; border-right: 1px solid var(--line); padding: 22px 14px; display: flex; flex-direction: column; min-height: 100vh; position: sticky; top: 0; }
+.side nav { flex: 1; margin-top: 8px; }
+.nav-item { display: block; width: 100%; text-align: left; padding: 7px 10px; border-radius: 7px; color: var(--ink-2); margin-bottom: 2px; }
+.nav-item:hover { background: var(--line); }
+.nav-item.active { background: var(--ink); color: var(--paper); }
+.nav-item.quiet { color: var(--ink-3); font-size: 13px; }
+.main { flex: 1; min-width: 0; }
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 14px 30px; border-bottom: 1px solid var(--line); position: relative; }
+.crumb { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3); }
+.page { padding: 26px 30px 60px; max-width: 980px; }
+.page.narrow { max-width: 480px; }
+.row-between { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+
+/* ---- buttons, inputs, pills ---- */
+.btn { border-radius: 8px; padding: 7px 14px; font-weight: 500; font-size: 13.5px; transition: transform .06s ease, background .15s; }
+.btn:active { transform: scale(0.98); }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover { background: #5252E6; }
+.btn-primary:disabled { background: var(--ink-3); cursor: not-allowed; }
+.btn-soft { background: var(--accent-soft); color: #3D3DB8; }
+.btn-ghost { border: 1px solid var(--line); color: var(--ink-2); }
+.btn-ghost:hover { border-color: var(--ink-3); }
+.link { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; padding: 0; }
+.input { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; font: inherit; background: var(--card); color: var(--ink); }
+.input.sm { padding: 6px 9px; font-size: 13px; }
+.field { display: block; margin-bottom: 13px; }
+.field-label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 5px; color: var(--ink-2); }
+.field-hint { display: block; font-size: 12px; color: var(--ink-3); margin-top: 4px; }
+.pill { display: inline-flex; align-items: center; font-family: var(--font-mono); font-size: 10.5px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--ink-2); background: var(--card); white-space: nowrap; }
+.pill-accent { background: var(--accent-soft); color: #3D3DB8; border-color: transparent; }
+.pill-ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+.pill-warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.pill-ink { background: var(--ink); color: var(--paper); border-color: transparent; }
+.pill-pink { background: var(--contrast-soft); color: var(--contrast); border-color: transparent; }
+.empty { border: 1px dashed var(--line); border-radius: var(--radius); padding: 22px; color: var(--ink-3); text-align: center; margin: 14px 0; }
+.quiet-note { color: var(--ink-3); font-size: 12.5px; }
+.form-status { color: var(--contrast); font-size: 13px; margin-top: 8px; }
+.rule { display: flex; align-items: center; gap: 10px; color: var(--ink-3); font-size: 12px; margin: 16px 0; }
+.rule::before, .rule::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.banner { background: var(--accent-bg); border: 1px solid var(--accent-soft); border-radius: 10px; padding: 12px 16px; margin: 12px 0; color: #3D3DB8; font-size: 13.5px; }
+
+/* ---- spine signature ---- */
+.spine { border-radius: 3px 5px 5px 3px; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: inset 3px 0 0 rgba(0,0,0,.22), 1px 1px 3px rgba(0,0,0,.15); flex-shrink: 0; }
+.spine span { writing-mode: vertical-rl; font-family: var(--font-display); color: rgba(255,255,255,.92); font-size: 8.5px; letter-spacing: .04em; max-height: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cover-img { border-radius: 4px; object-fit: cover; box-shadow: 1px 1px 4px rgba(0,0,0,.18); flex-shrink: 0; }
+.mini-spine { width: 7px; height: 34px; border-radius: 1px 2px 2px 1px; box-shadow: inset 1px 0 0 rgba(0,0,0,.2); }
+
+/* ---- gate ---- */
+.gate { display: grid; place-items: center; padding: 30px; }
+.gate-card { width: 100%; max-width: 420px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 36px; }
+.gate-h { font-family: var(--font-display); font-size: 32px; font-weight: 600; line-height: 1.15; margin-bottom: 8px; letter-spacing: -0.02em; }
+.gate-h em { color: var(--accent); font-style: normal; }
+.gate-sub { color: var(--ink-2); margin-bottom: 18px; }
+.gate-note { font-size: 12.5px; color: var(--ink-3); margin-top: 14px; }
+.gate-tabs { display: flex; gap: 4px; margin-bottom: 16px; background: var(--paper); padding: 4px; border-radius: 9px; }
+.gate-tab { flex: 1; padding: 7px; border-radius: 7px; font-weight: 500; color: var(--ink-3); }
+.gate-tab.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; flex-shrink: 0; }
+.boot { display: grid; place-items: center; color: var(--ink-3); }
+
+/* ---- notifications ---- */
+.bell { font-size: 18px; position: relative; color: var(--ink-2); }
+.dot { position: absolute; top: -4px; right: -8px; background: var(--contrast); color: #fff; font-size: 9.5px; font-family: var(--font-mono); border-radius: 99px; padding: 0 4px; min-width: 15px; text-align: center; }
+.notif-pop { position: absolute; right: 24px; top: 52px; width: 330px; max-height: 420px; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.1); padding: 6px 14px 12px; z-index: 40; }
+.notif-head { display: flex; justify-content: space-between; align-items: baseline; }
+.notif { display: block; width: 100%; text-align: left; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.notif:last-child { border-bottom: none; }
+.notif time { display: block; color: var(--ink-3); font-size: 11px; font-family: var(--font-mono); margin-top: 2px; }
+.notif.unread { position: relative; padding-left: 12px; }
+.notif.unread::before { content: ""; position: absolute; left: 0; top: 14px; width: 5px; height: 5px; border-radius: 50%; background: var(--contrast); }
+.notif.clickable:hover { background: var(--accent-bg); border-radius: 6px; }
+.notif .go { color: var(--accent); font-size: 12px; font-weight: 500; }
+
+/* ---- session footer ---- */
+.session { border: 1px solid var(--line); border-radius: 9px; padding: 10px; }
+.session-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.uname { flex: 1; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-foot { margin-top: 14px; }
+
+/* ---- home ---- */
+.club-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; margin-top: 10px; }
+.club-card { text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; transition: border-color .15s, transform .1s; }
+.club-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.club-card-name { font-family: var(--font-display); font-size: 20px; font-weight: 600; }
+.club-card-desc { color: var(--ink-2); font-size: 13px; margin: 4px 0 10px; }
+.club-card-meta { display: flex; gap: 10px; align-items: center; font-size: 12px; color: var(--ink-3); flex-wrap: wrap; }
+.club-card-spines { display: flex; gap: 3px; align-items: flex-end; margin-top: 12px; min-height: 34px; }
+
+/* ---- owner dash ---- */
+.stat-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 20px; min-width: 128px; }
+.stat-n { font-family: var(--font-display); font-size: 30px; font-weight: 600; }
+.stat-l { font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-3); }
+.bars { display: flex; gap: 14px; align-items: flex-end; height: 150px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; max-width: 560px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
+.bar { width: 100%; max-width: 34px; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; }
+.bar-n { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-2); }
+.bar-l { font-family: var(--font-mono); font-size: 10px; color: var(--ink-3); }
+
+/* ---- club ---- */
+.club-head { margin-bottom: 6px; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 12px 0 20px; overflow-x: auto; }
+.tab { padding: 8px 13px; color: var(--ink-3); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+.tab:hover { color: var(--ink); }
+.tab.on { color: var(--ink); border-bottom-color: var(--accent); }
+.tab-badge { background: var(--contrast); color: #fff; font-family: var(--font-mono); font-size: 10px; border-radius: 99px; padding: 0 5px; min-width: 16px; text-align: center; }
+
+/* ---- reading now ---- */
+.read-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.read-card { display: flex; gap: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.read-track { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+.read-title { font-family: var(--font-display); font-size: 19px; font-weight: 600; line-height: 1.2; }
+.read-author { color: var(--ink-2); font-size: 13px; }
+.read-meta { font-size: 12px; color: var(--ink-3); margin: 6px 0 10px; }
+.read-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.verbatim { margin-top: 12px; font-size: 13px; }
+.verbatim summary { cursor: pointer; color: var(--accent); font-weight: 500; }
+.verbatim blockquote { margin: 8px 0 0; padding-left: 10px; border-left: 2px solid var(--accent-soft); color: var(--ink-2); }
+.verbatim cite { color: var(--ink-3); font-style: normal; font-size: 12px; }
+
+/* ---- feedback flow ---- */
+.fb-step { text-align: center; padding: 8px 0; }
+.fb-q { font-family: var(--font-display); font-size: 18px; font-weight: 600; margin-bottom: 14px; }
+.stars { display: inline-flex; gap: 4px; }
+.star { color: var(--line); transition: color .1s, transform .1s; }
+.star.on { color: var(--accent); }
+.star:not(:disabled):hover { transform: scale(1.15); }
+.fb-vs { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 16px 0; }
+.fb-book { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 130px; font-size: 12.5px; font-weight: 500; }
+.fb-vs-mark { font-family: var(--font-mono); color: var(--ink-3); }
+.fb-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+
+/* ---- nominations (inside votes) ---- */
+.nom-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.nom-row { display: flex; gap: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.nom-info { flex: 1; min-width: 0; }
+.nom-title { font-weight: 600; }
+.nom-author { color: var(--ink-2); font-weight: 400; }
+.nom-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--ink-3); margin: 4px 0; }
+.nom-syn { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+.nom-comm { font-size: 13px; color: var(--accent); margin-top: 4px; font-style: italic; }
+.nom-comm cite { color: var(--ink-3); font-style: normal; font-size: 12px; }
+.nom-side { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.search-row { display: flex; gap: 8px; margin-bottom: 6px; }
+.api-results { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.api-result { text-align: left; padding: 8px 11px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+.api-result:hover { border-color: var(--accent); background: var(--accent-bg); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; margin-top: 10px; }
+.len-row { display: flex; gap: 8px; }
+.dup-warn { text-align: center; padding: 10px 0; }
+.dup-warn p:first-child { font-size: 15px; margin-bottom: 4px; }
+
+/* ---- votes ---- */
+.vote-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+.vote-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.vote-title { font-family: var(--font-display); font-size: 19px; font-weight: 600; }
+.vote-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
+.vote-phase { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); display: flex; gap: 6px; align-items: center; margin-top: 10px; }
+.vote-phase .ph { padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); }
+.vote-phase .ph.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.vote-phase .ph.done { background: var(--accent-soft); color: #3D3DB8; border-color: transparent; }
+.tracker { display: grid; grid-template-columns: 190px 1fr; gap: 22px; margin-top: 8px; }
+.part-bar { height: 7px; background: var(--line); border-radius: 99px; overflow: hidden; margin-bottom: 5px; }
+.part-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s ease; }
+.part-n { font-family: var(--font-mono); font-size: 11px; color: var(--ink-2); }
+.stand-row { display: grid; grid-template-columns: 20px minmax(110px, 200px) 1fr auto; gap: 10px; align-items: center; padding: 4px 0; }
+.stand-row.winner .stand-title { color: var(--accent); font-weight: 600; }
+.stand-rank { color: var(--ink-3); font-size: 11.5px; }
+.stand-title { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stand-bar { height: 6px; background: var(--paper); border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
+.stand-bar div { height: 100%; background: var(--accent); border-radius: 99px; transition: width .4s ease; }
+.stand-pts { font-size: 11px; color: var(--ink-3); }
+.ballot { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 4px; }
+.ballot-single { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.ballot-opt { display: flex; align-items: center; gap: 10px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
+.ballot-opt.sel { border-color: var(--accent); background: var(--accent-bg); }
+.ballot-rank { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.rank-row { display: flex; align-items: center; gap: 10px; padding: 6px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--card); }
+.rank-row .stand-title { flex: 1; }
+.rank-btns { display: flex; gap: 4px; }
+.rank-btns button { width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink-2); }
+.rank-btns button:disabled { opacity: .3; cursor: default; }
+.pick-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+.pick { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 9px; padding: 7px 11px; font-size: 13px; max-width: 240px; background: var(--card); }
+.pick.on { border-color: var(--accent); background: var(--accent-bg); }
+
+/* ---- shelf ---- */
+.shelf-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 34px; }
+.hist-row { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: center; }
+.hist-row > div { flex: 1; }
+.rank-list-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.rank-list-row .stand-title { flex: 1; font-size: 13.5px; }
+.rank-star { color: var(--accent); font-size: 11px; letter-spacing: 1px; }
+
+/* ---- events ---- */
+.ev-card { display: flex; gap: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+.ev-date { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 58px; height: 62px; border: 1px solid var(--line); border-radius: 10px; flex-shrink: 0; background: var(--paper); }
+.ev-day { font-size: 21px; font-weight: 600; font-family: var(--font-display); }
+.ev-mon { font-family: var(--font-mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); }
+.ev-body { flex: 1; min-width: 0; }
+.ev-name { font-family: var(--font-display); font-size: 18px; font-weight: 600; margin-bottom: 4px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ev-desc { color: var(--ink-2); font-size: 13px; margin: 6px 0 10px; }
+.ev-requests { border-top: 1px solid var(--line); margin-top: 12px; }
+.req-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+.req-row > div, .req-row > span { flex: 1; }
+.chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); border-radius: 99px; padding: 4px 12px; font-size: 12.5px; color: var(--ink-2); background: var(--card); }
+.chip.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.chip.sm { padding: 2px 9px; font-size: 11px; }
+.check-row { display: flex; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0 12px; }
+
+/* ---- members ---- */
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 4px 16px 16px; margin-bottom: 18px; }
+.role-group { font-family: var(--font-display); font-weight: 600; font-size: 14px; margin: 18px 0 4px; color: var(--ink-2); }
+.mem-row { border-bottom: 1px solid var(--line); }
+.mem-main { display: flex; align-items: center; gap: 9px; padding: 11px 0; flex-wrap: wrap; cursor: pointer; }
+.mem-name { font-weight: 500; }
+.mem-edit { padding: 4px 0 16px 37px; }
+.flag-grid { display: flex; flex-direction: column; gap: 8px; }
+.flag-block { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.flag-name { font-size: 12.5px; width: 150px; color: var(--ink-2); }
+.chapter-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.chapter-bar select { max-width: 240px; }
+.chev { color: var(--ink-3); font-size: 11px; }
+
+/* ---- modal ---- */
+.overlay { position: fixed; inset: 0; background: rgba(23,23,31,.4); display: grid; place-items: center; padding: 20px; z-index: 60; }
+.modal { background: var(--card); border-radius: 16px; width: 100%; max-width: 480px; max-height: 88vh; overflow: auto; }
+.modal-wide { max-width: 640px; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; padding: 18px 22px 0; }
+.modal-head h3 { font-family: var(--font-display); font-weight: 600; font-size: 19px; }
+.x { font-size: 22px; color: var(--ink-3); line-height: 1; }
+.modal-body { padding: 14px 22px 22px; }
+
+/* ---- responsive ---- */
+@media (max-width: 760px) {
+  .app { flex-direction: column; }
+  .side { width: 100%; min-height: 0; position: static; border-right: none; border-bottom: 1px solid var(--line); padding: 14px; }
+  .side nav { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .side nav .eyebrow { display: none; }
+  .nav-item { width: auto; }
+  .page { padding: 20px 16px 50px; }
+  .tracker { grid-template-columns: 1fr; }
+  .shelf-grid { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  .notif-pop { right: 10px; left: 10px; width: auto; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, useRef, useCallback } = React;
+
+/* ============================================================
+   SPINE — book club app (GitHub Pages build)
+   Storage: localStorage (per-browser). Book metadata: Open
+   Library API (works here — no sandbox restrictions).
+   ============================================================ */
+
+const STORE_KEY = "spine_bookclub_v2";
+const SESSION_KEY = "spine_session";
+const uid = () => Math.random().toString(36).slice(2, 10);
+const now = () => Date.now();
+const DAY = 86400000;
+
+const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+const fmtDateTime = (t) => new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const timeLeft = (t) => {
+  const d = t - now();
+  if (d <= 0) return "closing…";
+  if (d < 3600000) return `${Math.ceil(d / 60000)}m left`;
+  if (d < DAY) return `${Math.ceil(d / 3600000)}h left`;
+  return `${Math.ceil(d / DAY)}d left`;
+};
+
+const SPINE_COLORS = ["#6666FF", "#2D4A3E", "#3E3A5C", "#7A5C2E", "#31485E", "#F54166", "#3E5C4B", "#4A3A8C"];
+const spineColor = (s) => {
+  let h = 0;
+  for (let i = 0; i < (s || "").length; i++) h = (h * 31 + s.charCodeAt(i)) % 997;
+  return SPINE_COLORS[h % SPINE_COLORS.length];
+};
+
+/* ---------- permissions ---------- */
+const FLAGS = [
+  ["manage_members", "Manage members"],
+  ["manage_chapters", "Manage chapters"],
+  ["manage_nominations", "Curate nominations"],
+  ["host_votes", "Host votes"],
+  ["manage_events", "Manage events"],
+  ["view_feedback", "View feedback"],
+];
+const getMember = (club, userId) => club.members.find((m) => m.userId === userId);
+const isClubAdmin = (club, userId) => getMember(club, userId)?.role === "club_admin";
+const can = (club, userId, flag, scope = "club") => {
+  const m = getMember(club, userId);
+  if (!m) return false;
+  if (m.role === "club_admin") return true;
+  if (m.role === "chapter_admin" && scope !== "club" && m.adminChapterId === scope) return true;
+  return (m.flags || []).some((f) => f.flag === flag && (f.scope === "club" || f.scope === scope));
+};
+const canAnywhere = (club, userId, flag) => {
+  const m = getMember(club, userId);
+  if (!m) return false;
+  if (m.role === "club_admin" || m.role === "chapter_admin") return true;
+  return (m.flags || []).some((f) => f.flag === flag);
+};
+const scopeMembers = (club, scope) =>
+  scope === "club" ? club.members : club.members.filter((m) => (m.chapterIds || []).includes(scope));
+const scopeLabel = (club, scope) =>
+  scope === "club" ? "All chapters" : club.chapters.find((c) => c.id === scope)?.name || "Chapter";
+
+/* ---------- vote math (Borda / tally) ---------- */
+const voteStandings = (vote) => {
+  const pts = {};
+  vote.options.forEach((b) => (pts[b] = 0));
+  vote.ballots.forEach((b) => {
+    if (vote.type === "single") pts[b.choice] = (pts[b.choice] || 0) + 1;
+    else {
+      const n = vote.options.length;
+      (b.ranking || []).forEach((bookId, i) => { pts[bookId] = (pts[bookId] || 0) + (n - i); });
+    }
+  });
+  return Object.entries(pts).map(([bookId, points]) => ({ bookId, points })).sort((a, b) => b.points - a.points);
+};
+
+/* ---------- personal ranking insertion ---------- */
+const insertIntoRanking = (ranking, entry, results) => {
+  const list = ranking.filter((r) => r.bookId !== entry.bookId);
+  let start = 0;
+  while (start < list.length && list[start].star > entry.star) start++;
+  let end = start;
+  while (end < list.length && list[end].star === entry.star) end++;
+  let insertAt = end;
+  for (let i = start; i < end; i++) {
+    const res = results.find((r) => r.bookId === list[i].bookId);
+    if (res && res.preferredNew) { insertAt = i; break; }
+  }
+  list.splice(insertAt, 0, entry);
+  return list;
+};
+
+/* ---------- storage ---------- */
+const emptyDb = () => ({ users: [], logins: [], clubs: [], notifications: [] });
+const loadDb = () => {
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw) return JSON.parse(raw); } catch (e) {}
+  return null;
+};
+const saveDb = (db) => { try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch (e) { console.error(e); } };
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+/* ---------- demo seed ---------- */
+const seedDemo = (ownerId) => {
+  const u = (name) => ({ id: uid(), name, password: "demo", isOwner: false });
+  const kai = u("Kai"), mara = u("Mara"), theo = u("Theo"), june = u("June"), priya = u("Priya");
+  const chFic = { id: uid(), name: "Fiction Circle" };
+  const chNF = { id: uid(), name: "Nonfiction Crew" };
+  const mkBook = (title, author, genres, length, synopsis) => ({
+    id: uid(), title, author, cover: null, genres, length, lengthUnit: "pages",
+    synopsis, commentary: "", source: "manual", addedBy: ownerId,
+  });
+  const b1 = mkBook("Remarkably Bright Creatures", "Shelby Van Pelt", ["Fiction"], 368, "A widow working the night shift at an aquarium forms an unlikely bond with a giant Pacific octopus who knows more than he lets on.");
+  const b2 = mkBook("The Thursday Murder Club", "Richard Osman", ["Mystery"], 382, "Four retirees meet weekly to investigate cold cases — until a real murder lands on their doorstep.");
+  const b3 = mkBook("Tomorrow, and Tomorrow, and Tomorrow", "Gabrielle Zevin", ["Fiction"], 416, "Two friends build video games and a complicated, decades-long creative partnership.");
+  const b4 = mkBook("Project Hail Mary", "Andy Weir", ["Sci-Fi"], 496, "A lone astronaut wakes with no memory aboard a ship on a last-chance mission to save Earth.");
+  const b5 = mkBook("Braiding Sweetgrass", "Robin Wall Kimmerer", ["Nonfiction"], 408, "A botanist weaves Indigenous wisdom and plant science into essays on reciprocity with the living world.");
+  const b6 = mkBook("The Anthropocene Reviewed", "John Green", ["Essays"], 304, "Reviews of facets of the human-centered planet on a five-star scale.");
+  const t = now();
+  const members = [
+    { userId: ownerId, role: "club_admin", chapterIds: [chFic.id, chNF.id], flags: [] },
+    { userId: kai.id, role: "chapter_admin", adminChapterId: chFic.id, chapterIds: [chFic.id], flags: [] },
+    { userId: mara.id, role: "member", chapterIds: [chFic.id], flags: [{ flag: "manage_events", scope: "club" }] },
+    { userId: theo.id, role: "member", chapterIds: [chNF.id], flags: [] },
+    { userId: june.id, role: "member", chapterIds: [chFic.id, chNF.id], flags: [] },
+  ];
+  const voteOpen = {
+    id: uid(), scope: "club", track: "Next fiction pick", createdBy: ownerId, delegatedTo: null,
+    type: "ranked", closeDays: 3, options: [b4.id, b6.id, b2.id],
+    createdAt: t - 6 * DAY, votingOpenedAt: t - 2 * DAY, closesAt: t + 3 * DAY, status: "open",
+    ballots: [
+      { userId: kai.id, ranking: [b4.id, b2.id, b6.id], at: t - DAY },
+      { userId: mara.id, ranking: [b6.id, b4.id, b2.id], at: t - DAY / 2 },
+    ],
+    winnerId: null,
+  };
+  const voteNominating = {
+    id: uid(), scope: chNF.id, track: "Winter nonfiction", createdBy: ownerId, delegatedTo: null,
+    type: "single", closeDays: 5, options: [], createdAt: t - DAY, votingOpenedAt: null, closesAt: null,
+    status: "nominating", ballots: [], winnerId: null,
+  };
+  const nominations = [
+    { id: uid(), voteId: voteOpen.id, bookId: b4.id, by: theo.id, scope: "club", status: "shortlisted", dupAck: false, at: t - 5 * DAY },
+    { id: uid(), voteId: voteOpen.id, bookId: b6.id, by: june.id, scope: "club", status: "shortlisted", dupAck: false, at: t - 5 * DAY },
+    { id: uid(), voteId: voteOpen.id, bookId: b2.id, by: mara.id, scope: "club", status: "shortlisted", dupAck: false, at: t - 4 * DAY },
+    { id: uid(), voteId: voteNominating.id, bookId: b5.id, by: theo.id, scope: chNF.id, status: "pending", dupAck: false, at: t - 12 * 3600000 },
+  ];
+  const reading1 = { id: uid(), scope: "club", track: "Fiction pick", bookId: b3.id, voteId: null, startDate: t - 45 * DAY, status: "current",
+    feedback: [{ userId: kai.id, star: 5, comment: "Loved the structure. Sam frustrated me in the best way.", at: t - 3 * DAY }] };
+  const readingDone = { id: uid(), scope: "club", track: "", bookId: b1.id, voteId: null, startDate: t - 120 * DAY, status: "completed",
+    feedback: [
+      { userId: ownerId, star: 5, comment: "", at: t - 78 * DAY },
+      { userId: kai.id, star: 4, comment: "Marcellus carried it.", at: t - 77 * DAY },
+      { userId: june.id, star: 5, comment: "", at: t - 76 * DAY },
+    ] };
+  const readingDone2 = { id: uid(), scope: chFic.id, track: "", bookId: b2.id, voteId: null, startDate: t - 200 * DAY, status: "completed",
+    feedback: [{ userId: kai.id, star: 4, comment: "", at: t - 158 * DAY }] };
+  const ev1 = { id: uid(), scope: "club", name: "Tomorrow x3 — wrap-up night", desc: "Final discussion + picking questions for next round. Snacks provided.",
+    at: t + 6 * DAY, location: "Type Books, Queen St W", mode: "open", capacity: null, requiresApproval: false, rsvps: [{ userId: kai.id, status: "approved", at: t }] };
+  const ev2 = { id: uid(), scope: [chFic.id], name: "Author Q&A watch party", desc: "Streaming the Zevin interview. Limited seats — sign up!",
+    at: t + 12 * DAY, location: "Mara's place (link in chat)", mode: "adhoc", capacity: 6, requiresApproval: true,
+    rsvps: [{ userId: june.id, status: "requested", at: t - DAY }] };
+  const rankings = {};
+  rankings[kai.id] = [
+    { bookId: b3.id, star: 5, at: t - 3 * DAY },
+    { bookId: b1.id, star: 4, at: t - 77 * DAY },
+    { bookId: b2.id, star: 4, at: t - 158 * DAY },
+  ];
+  rankings[ownerId] = [{ bookId: b1.id, star: 5, at: t - 78 * DAY }];
+  const club = {
+    id: uid(), name: "Margin Notes", desc: "A club for people who dog-ear pages and apologize to no one.",
+    inviteCode: "MARGIN", createdAt: t - 220 * DAY,
+    chapters: [chFic, chNF], members,
+    joinRequests: [{ id: uid(), userId: priya.id, message: "Heard about you from June — I read ~30 books a year, mostly literary fiction.", status: "pending", at: t - DAY }],
+    books: [b1, b2, b3, b4, b5, b6],
+    nominations, votes: [voteOpen, voteNominating],
+    readings: [reading1, readingDone, readingDone2],
+    rankings, events: [ev1, ev2],
+  };
+  const logins = [];
+  [ownerId, kai.id, mara.id, theo.id, june.id].forEach((id, i) => {
+    for (let d = 0; d < 40; d += 1 + ((i + d) % 4)) logins.push({ userId: id, at: t - d * DAY - i * 3600000 });
+  });
+  return {
+    users: [kai, mara, theo, june, priya], logins, clubs: [club],
+    notifications: [
+      { id: uid(), userId: ownerId, text: "Priya requested to join Margin Notes", at: t - DAY, read: false, link: { clubId: club.id, tab: "members" } },
+      { id: uid(), userId: ownerId, text: "June requested a spot at “Author Q&A watch party”", at: t - DAY, read: false, link: { clubId: club.id, tab: "events" } },
+    ],
+  };
+};
+
+/* ---------- UI primitives ---------- */
+const Eyebrow = ({ children }) => <div className="eyebrow">{children}</div>;
+const Btn = ({ children, kind = "ghost", ...p }) => <button className={`btn btn-${kind}`} {...p}>{children}</button>;
+const Field = ({ label, hint, children }) => (
+  <label className="field"><span className="field-label">{label}</span>{children}{hint && <span className="field-hint">{hint}</span>}</label>
+);
+const Modal = ({ title, onClose, children, wide }) => (
+  <div className="overlay" onClick={onClose}>
+    <div className={`modal ${wide ? "modal-wide" : ""}`} onClick={(e) => e.stopPropagation()}>
+      <div className="modal-head"><h3>{title}</h3><button className="x" onClick={onClose} aria-label="Close">×</button></div>
+      <div className="modal-body">{children}</div>
+    </div>
+  </div>
+);
+const Empty = ({ children }) => <div className="empty">{children}</div>;
+const Pill = ({ children, tone }) => <span className={`pill ${tone ? "pill-" + tone : ""}`}>{children}</span>;
+const Cover = ({ book, w = 44, h = 64 }) => {
+  const [err, setErr] = useState(false);
+  if (book.cover && !err)
+    return <img src={book.cover} alt="" width={w} height={h} className="cover-img" onError={() => setErr(true)} />;
+  return (
+    <div className="spine" style={{ width: w, height: h, background: spineColor(book.title) }}>
+      <span>{book.title}</span>
+    </div>
+  );
+};
+const Stars = ({ value, onChange, size = 20 }) => (
+  <div className="stars">
+    {[1, 2, 3, 4, 5].map((s) => (
+      <button key={s} type="button" disabled={!onChange} onClick={() => onChange && onChange(s)}
+        className={`star ${s <= value ? "on" : ""}`} style={{ fontSize: size }} aria-label={`${s} stars`}>★</button>
+    ))}
+  </div>
+);
+
+/* ============================================================
+   APP
+   ============================================================ */
+function App() {
+  const [db, setDb] = useState(() => loadDb() || emptyDb());
+  const [me, setMe] = useState(() => {
+    const s = localStorage.getItem(SESSION_KEY);
+    return s || null;
+  });
+  const [view, setView] = useState({ page: "home" });
+  const [notifOpen, setNotifOpen] = useState(false);
+  const saveTimer = useRef(null);
+
+  useEffect(() => {
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => saveDb(db), 300);
+    return () => clearTimeout(saveTimer.current);
+  }, [db]);
+
+  const mutate = useCallback((fn) => setDb((d) => fn(clone(d))), []);
+  const notify = (d, userIds, text, link) => {
+    userIds.forEach((u) => d.notifications.push({ id: uid(), userId: u, text, at: now(), read: false, link: link || null }));
+  };
+
+  const closeVote = (d, club, vote) => {
+    vote.status = "closed";
+    const standings = voteStandings(vote);
+    vote.winnerId = standings[0]?.bookId || null;
+    if (vote.winnerId) {
+      club.readings.push({
+        id: uid(), scope: vote.scope, track: vote.track || "", bookId: vote.winnerId,
+        voteId: vote.id, startDate: now(), status: "current", feedback: [],
+      });
+      const book = club.books.find((b) => b.id === vote.winnerId);
+      notify(d, scopeMembers(club, vote.scope).map((m) => m.userId),
+        `Vote closed — “${book?.title}” won and is now on the shelf as currently reading`,
+        { clubId: club.id, tab: "overview" });
+    }
+  };
+
+  /* auto-close due votes */
+  useEffect(() => {
+    const iv = setInterval(() => {
+      setDb((prev) => {
+        const due = prev.clubs.some((c) => c.votes.some((v) => v.status === "open" && v.closesAt && v.closesAt <= now()));
+        if (!due) return prev;
+        const d = clone(prev);
+        d.clubs.forEach((c) => c.votes.forEach((v) => {
+          if (v.status === "open" && v.closesAt && v.closesAt <= now()) closeVote(d, c, v);
+        }));
+        return d;
+      });
+    }, 4000);
+    return () => clearInterval(iv);
+  }, []);
+
+  const login = (userId) => {
+    setMe(userId);
+    localStorage.setItem(SESSION_KEY, userId);
+    mutate((d) => { d.logins.push({ userId, at: now() }); return d; });
+    setView({ page: "home" });
+  };
+  const logout = () => {
+    setMe(null);
+    localStorage.removeItem(SESSION_KEY);
+    setView({ page: "home" });
+    setNotifOpen(false);
+  };
+
+  const user = db.users.find((u) => u.id === me);
+  if (!user) return <Gate db={db} mutate={mutate} onLogin={login} />;
+
+  const myNotifs = db.notifications.filter((n) => n.userId === me).sort((a, b) => b.at - a.at);
+  const unread = myNotifs.filter((n) => !n.read).length;
+  const myClubs = db.clubs.filter((c) => getMember(c, me));
+  const club = view.clubId ? db.clubs.find((c) => c.id === view.clubId) : null;
+
+  const openNotif = (n) => {
+    mutate((d) => { const x = d.notifications.find((y) => y.id === n.id); if (x) x.read = true; return d; });
+    if (n.link && n.link.clubId) {
+      setView({ page: "club", clubId: n.link.clubId, tab: n.link.tab || "overview" });
+      setNotifOpen(false);
+    }
+  };
+
+  return (
+    <div className="app">
+      <aside className="side">
+        <div className="brand" onClick={() => setView({ page: "home" })}><span className="brand-mark" /> Spine</div>
+        <nav>
+          <Eyebrow>Your clubs</Eyebrow>
+          {myClubs.map((c) => (
+            <button key={c.id} className={`nav-item ${view.clubId === c.id ? "active" : ""}`}
+              onClick={() => setView({ page: "club", clubId: c.id, tab: "overview" })}>{c.name}</button>
+          ))}
+          <button className="nav-item quiet" onClick={() => setView({ page: "join" })}>+ Join a club</button>
+          <button className="nav-item quiet" onClick={() => setView({ page: "create" })}>+ Start a club</button>
+          {user.isOwner && (
+            <React.Fragment>
+              <Eyebrow>Platform</Eyebrow>
+              <button className={`nav-item ${view.page === "owner" ? "active" : ""}`} onClick={() => setView({ page: "owner" })}>Usage dashboard</button>
+            </React.Fragment>
+          )}
+        </nav>
+        <div className="side-foot">
+          <div className="session">
+            <div className="session-row">
+              <span className="avatar">{user.name[0]}</span>
+              <span className="uname">{user.name}{user.isOwner ? " · owner" : ""}</span>
+            </div>
+            <Btn kind="ghost" onClick={logout} style={{ width: "100%" }}>Log out</Btn>
+          </div>
+        </div>
+      </aside>
+
+      <main className="main">
+        <header className="topbar">
+          <div className="crumb">{view.page === "club" && club ? club.name : view.page === "owner" ? "Usage dashboard" : "Home"}</div>
+          <div className="top-actions">
+            <button className="bell" onClick={() => setNotifOpen((o) => !o)} aria-label="Notifications">
+              ◎{unread > 0 && <span className="dot">{unread}</span>}
+            </button>
+          </div>
+          {notifOpen && (
+            <div className="notif-pop">
+              <div className="notif-head">
+                <Eyebrow>Notifications</Eyebrow>
+                {unread > 0 && (
+                  <button className="link" onClick={() =>
+                    mutate((d) => { d.notifications.forEach((n) => { if (n.userId === me) n.read = true; }); return d; })
+                  }>Mark all read</button>
+                )}
+              </div>
+              {myNotifs.length === 0 && <Empty>Quiet for now.</Empty>}
+              {myNotifs.slice(0, 20).map((n) => (
+                <button key={n.id} className={`notif ${n.read ? "" : "unread"} ${n.link ? "clickable" : ""}`} onClick={() => openNotif(n)}>
+                  <span>{n.text}</span>
+                  {n.link && <span className="go"> Review →</span>}
+                  <time>{fmtDateTime(n.at)}</time>
+                </button>
+              ))}
+            </div>
+          )}
+        </header>
+
+        {view.page === "home" && <Home db={db} me={me} myClubs={myClubs} setView={setView} />}
+        {view.page === "create" && <CreateClub me={me} mutate={mutate} setView={setView} />}
+        {view.page === "join" && <JoinClub db={db} me={me} mutate={mutate} notify={notify} setView={setView} />}
+        {view.page === "owner" && user.isOwner && <OwnerDash db={db} />}
+        {view.page === "club" && club && (
+          <ClubView db={db} club={club} me={me} tab={view.tab || "overview"}
+            setTab={(t) => setView({ ...view, tab: t })} mutate={mutate} notify={notify} closeVote={closeVote} />
+        )}
+      </main>
+    </div>
+  );
+}
+
+/* ============================================================
+   GATE — traditional login / create account
+   ============================================================ */
+function Gate({ db, mutate, onLogin }) {
+  const first = db.users.length === 0;
+  const [mode, setMode] = useState(first ? "signup" : "login");
+  const [name, setName] = useState("");
+  const [pw, setPw] = useState("");
+  const [err, setErr] = useState("");
+
+  const doLogin = () => {
+    const u = db.users.find((x) => x.name.trim().toLowerCase() === name.trim().toLowerCase());
+    if (!u || u.password !== pw) return setErr("That name and password don't match an account here.");
+    onLogin(u.id);
+  };
+  const doSignup = () => {
+    const nm = name.trim();
+    if (!nm) return setErr("Enter a name.");
+    if (!pw) return setErr("Choose a password.");
+    if (db.users.some((x) => x.name.trim().toLowerCase() === nm.toLowerCase()))
+      return setErr("That name is taken — names must be unique here.");
+    const id = uid();
+    mutate((d) => { d.users.push({ id, name: nm, password: pw, isOwner: d.users.length === 0 }); return d; });
+    setTimeout(() => onLogin(id), 0);
+  };
+  const seed = () => {
+    const nm = name.trim() || "Owner";
+    if (db.users.some((x) => x.name.trim().toLowerCase() === nm.toLowerCase())) return setErr("That name is taken.");
+    const id = uid();
+    mutate((d) => {
+      d.users.push({ id, name: nm, password: pw || "demo", isOwner: true });
+      const s = seedDemo(id);
+      d.users.push(...s.users); d.logins.push(...s.logins);
+      d.clubs.push(...s.clubs); d.notifications.push(...s.notifications);
+      return d;
+    });
+    setTimeout(() => onLogin(id), 0);
+  };
+  const go = () => { setErr(""); mode === "login" ? doLogin() : doSignup(); };
+
+  return (
+    <div className="gate">
+      <div className="gate-card">
+        <div className="brand big"><span className="brand-mark" /> Spine</div>
+        <h1 className="gate-h">Books, chosen <em>together.</em></h1>
+        <p className="gate-sub">Nominate. Vote. Read. Rank. A quiet home for your book club.</p>
+        {!first && (
+          <div className="gate-tabs">
+            <button className={`gate-tab ${mode === "login" ? "on" : ""}`} onClick={() => { setMode("login"); setErr(""); }}>Log in</button>
+            <button className={`gate-tab ${mode === "signup" ? "on" : ""}`} onClick={() => { setMode("signup"); setErr(""); }}>Create account</button>
+          </div>
+        )}
+        <Field label="Name">
+          <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" autoComplete="username" />
+        </Field>
+        <Field label="Password" hint={mode === "signup" ? "Stored in this browser only — don't reuse a real password." : undefined}>
+          <input className="input" type="password" value={pw} onChange={(e) => setPw(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && go()} autoComplete={mode === "login" ? "current-password" : "new-password"} />
+        </Field>
+        <Btn kind="primary" onClick={go} style={{ width: "100%" }}>
+          {mode === "login" ? "Log in" : first ? "Create owner account" : "Create account"}
+        </Btn>
+        {err && <p className="form-status">{err}</p>}
+        {first && (
+          <p className="gate-note">
+            The first account becomes the <strong>platform owner</strong> — only you will see the usage dashboard.
+            You can also <button className="link" onClick={seed}>load demo data</button> (demo accounts: Kai, Mara, Theo, June, Priya — password “demo”).
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   HOME
+   ============================================================ */
+function Home({ db, me, myClubs, setView }) {
+  const pending = db.clubs.filter((c) => c.joinRequests.some((r) => r.userId === me && r.status === "pending"));
+  return (
+    <div className="page">
+      <h1 className="h1">Your shelf</h1>
+      {pending.map((c) => (
+        <div key={c.id} className="banner">
+          ✓ Your request to join <strong>{c.name}</strong> was sent and is waiting for an admin to review. You'll get a notification when it's decided.
+        </div>
+      ))}
+      {myClubs.length === 0 && pending.length === 0 && (
+        <Empty>
+          You're not in a club yet. <button className="link" onClick={() => setView({ page: "join" })}>Join one</button> with
+          an invite code, or <button className="link" onClick={() => setView({ page: "create" })}>start your own</button>.
+        </Empty>
+      )}
+      <div className="club-grid">
+        {myClubs.map((c) => {
+          const current = c.readings.filter((r) => r.status === "current");
+          const openVotes = c.votes.filter((v) => v.status !== "closed").length;
+          return (
+            <button key={c.id} className="club-card" onClick={() => setView({ page: "club", clubId: c.id, tab: "overview" })}>
+              <div className="club-card-name">{c.name}</div>
+              <div className="club-card-desc">{c.desc}</div>
+              <div className="club-card-meta">
+                <span>{c.members.length} members</span>
+                <span>{current.length} reading now</span>
+                {openVotes > 0 && <Pill tone="accent">{openVotes} active vote{openVotes > 1 ? "s" : ""}</Pill>}
+              </div>
+              <div className="club-card-spines">
+                {c.readings.slice(-6).map((r) => {
+                  const b = c.books.find((x) => x.id === r.bookId);
+                  return b ? <div key={r.id} className="mini-spine" style={{ background: spineColor(b.title) }} title={b.title} /> : null;
+                })}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   CREATE / JOIN
+   ============================================================ */
+function CreateClub({ me, mutate, setView }) {
+  const [name, setName] = useState("");
+  const [desc, setDesc] = useState("");
+  const [code, setCode] = useState(uid().slice(0, 6).toUpperCase());
+  return (
+    <div className="page narrow">
+      <h1 className="h1">Start a club</h1>
+      <Field label="Club name"><input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Margin Notes" /></Field>
+      <Field label="Description"><textarea className="input" rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} /></Field>
+      <Field label="Invite code" hint="Clubs are invite-only. Share this code with people you want to join.">
+        <input className="input mono" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
+      </Field>
+      <Btn kind="primary" disabled={!name.trim() || !code.trim()} onClick={() => {
+        const id = uid();
+        mutate((d) => {
+          d.clubs.push({
+            id, name: name.trim(), desc: desc.trim(), inviteCode: code.trim(), createdAt: now(),
+            chapters: [], members: [{ userId: me, role: "club_admin", chapterIds: [], flags: [] }],
+            joinRequests: [], books: [], nominations: [], votes: [], readings: [], rankings: {}, events: [],
+          });
+          return d;
+        });
+        setView({ page: "club", clubId: id, tab: "overview" });
+      }}>Create club</Btn>
+    </div>
+  );
+}
+
+function JoinClub({ db, me, mutate, notify, setView }) {
+  const [code, setCode] = useState("");
+  const [msg, setMsg] = useState("");
+  const [status, setStatus] = useState(null);
+  return (
+    <div className="page narrow">
+      <h1 className="h1">Join a club</h1>
+      <Field label="Invite code"><input className="input mono" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="e.g. MARGIN" /></Field>
+      <Field label="A note to the admins (optional)"><textarea className="input" rows={2} value={msg} onChange={(e) => setMsg(e.target.value)} /></Field>
+      <Btn kind="primary" disabled={!code.trim()} onClick={() => {
+        const club = db.clubs.find((c) => c.inviteCode === code.trim());
+        if (!club) return setStatus("No club with that code. Check with whoever invited you.");
+        if (getMember(club, me)) return setStatus("You're already a member of that club.");
+        if (club.joinRequests.some((r) => r.userId === me && r.status === "pending"))
+          return setStatus("You already have a pending request there.");
+        mutate((d) => {
+          const c = d.clubs.find((x) => x.id === club.id);
+          c.joinRequests.push({ id: uid(), userId: me, message: msg.trim(), status: "pending", at: now() });
+          const admins = c.members.filter((m) => can(c, m.userId, "manage_members", "club")).map((m) => m.userId);
+          const uname = d.users.find((u) => u.id === me)?.name;
+          notify(d, admins, `${uname} requested to join ${c.name}`, { clubId: c.id, tab: "members" });
+          return d;
+        });
+        setStatus("Request sent — an admin will review it. You'll see it as pending on your home page.");
+        setCode(""); setMsg("");
+      }}>Request to join</Btn>
+      {status && <p className="form-status" style={{ color: "var(--ok)" }}>{status}</p>}
+    </div>
+  );
+}
+
+/* ============================================================
+   OWNER DASHBOARD (platform owner only)
+   ============================================================ */
+function OwnerDash({ db }) {
+  const t = now();
+  const uniq = (arr) => new Set(arr).size;
+  const dau = uniq(db.logins.filter((l) => t - l.at < DAY).map((l) => l.userId));
+  const wau = uniq(db.logins.filter((l) => t - l.at < 7 * DAY).map((l) => l.userId));
+  const mau = uniq(db.logins.filter((l) => t - l.at < 30 * DAY).map((l) => l.userId));
+  const chapters = db.clubs.reduce((s, c) => s + c.chapters.length, 0);
+  const weeks = Array.from({ length: 8 }, (_, i) => {
+    const end = t - i * 7 * DAY, start = end - 7 * DAY;
+    return { label: i === 0 ? "this wk" : `-${i}w`, n: db.logins.filter((l) => l.at >= start && l.at < end).length };
+  }).reverse();
+  const max = Math.max(1, ...weeks.map((w) => w.n));
+  return (
+    <div className="page">
+      <h1 className="h1">Usage dashboard</h1>
+      <p className="sub">Visible only to the platform owner. Aggregate metrics only — no club content.</p>
+      <div className="stat-row">
+        <Stat n={db.clubs.length} label="book clubs" />
+        <Stat n={chapters} label="chapters" />
+        <Stat n={db.users.length} label="registered users" />
+        <Stat n={db.logins.length} label="total logins" />
+      </div>
+      <Eyebrow>Active users</Eyebrow>
+      <div className="stat-row">
+        <Stat n={dau} label="daily (DAU)" />
+        <Stat n={wau} label="weekly (WAU)" />
+        <Stat n={mau} label="monthly (MAU)" />
+      </div>
+      <Eyebrow>Logins per week</Eyebrow>
+      <div className="bars">
+        {weeks.map((w) => (
+          <div key={w.label} className="bar-col">
+            <div className="bar" style={{ height: `${(w.n / max) * 100}%` }} />
+            <span className="bar-n">{w.n}</span>
+            <span className="bar-l">{w.label}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+const Stat = ({ n, label }) => <div className="stat"><div className="stat-n">{n}</div><div className="stat-l">{label}</div></div>;
+
+/* ============================================================
+   CLUB VIEW with tab badges
+   ============================================================ */
+function ClubView({ db, club, me, tab, setTab, mutate, notify, closeVote }) {
+  const myChapters = getMember(club, me)?.chapterIds || [];
+  const visibleScope = (scope) => scope === "club" || isClubAdmin(club, me) || myChapters.includes(scope);
+
+  const pendingJoins = canAnywhere(club, me, "manage_members")
+    ? club.joinRequests.filter((r) => r.status === "pending").length : 0;
+  const pendingRSVPs = club.events.reduce((s, ev) => {
+    const manages = ev.scope === "club"
+      ? can(club, me, "manage_events", "club")
+      : (Array.isArray(ev.scope) && ev.scope.some((ch) => can(club, me, "manage_events", ch)));
+    return s + (manages ? ev.rsvps.filter((r) => r.status === "requested").length : 0);
+  }, 0);
+
+  const TABS = [
+    ["overview", "Now reading", 0],
+    ["votes", "Votes", 0],
+    ["shelf", "Shelf", 0],
+    ["events", "Events", pendingRSVPs],
+    ["members", "Members", pendingJoins],
+  ];
+
+  return (
+    <div className="page">
+      <div className="club-head">
+        <h1 className="h1">{club.name}</h1>
+        <p className="sub">{club.desc} · invite code <span className="mono code">{club.inviteCode}</span></p>
+      </div>
+      <div className="tabs">
+        {TABS.map(([id, label, badge]) => (
+          <button key={id} className={`tab ${tab === id ? "on" : ""}`} onClick={() => setTab(id)}>
+            {label}{badge > 0 && <span className="tab-badge">{badge}</span>}
+          </button>
+        ))}
+      </div>
+      {tab === "overview" && <Overview {...{ db, club, me, mutate, notify, visibleScope }} />}
+      {tab === "votes" && <VotesTab {...{ db, club, me, mutate, notify, closeVote, visibleScope, myChapters }} />}
+      {tab === "shelf" && <Shelf {...{ db, club, me, mutate, visibleScope }} />}
+      {tab === "events" && <Events {...{ db, club, me, mutate, notify, myChapters }} />}
+      {tab === "members" && <Members {...{ db, club, me, mutate, notify }} />}
+    </div>
+  );
+}
+
+/* ---------------- NOW READING ---------------- */
+function Overview({ db, club, me, mutate, notify, visibleScope }) {
+  const [fbFor, setFbFor] = useState(null);
+  const current = club.readings.filter((r) => r.status === "current" && visibleScope(r.scope));
+  return (
+    <div>
+      {current.length === 0 && <Empty>Nothing on the go. When a vote closes, the winner lands here automatically as “currently reading.”</Empty>}
+      <div className="read-grid">
+        {current.map((r) => {
+          const book = club.books.find((b) => b.id === r.bookId);
+          if (!book) return null;
+          const mine = r.feedback.find((f) => f.userId === me);
+          const avg = r.feedback.length ? r.feedback.reduce((s, f) => s + f.star, 0) / r.feedback.length : null;
+          const admin = can(club, me, "view_feedback", r.scope);
+          return (
+            <div key={r.id} className="read-card">
+              <Cover book={book} w={72} h={104} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="read-track">
+                  {r.track && <Pill tone="accent">{r.track}</Pill>}
+                  <Pill>{scopeLabel(club, r.scope)}</Pill>
+                  <Pill tone="ok">currently reading</Pill>
+                </div>
+                <div className="read-title">{book.title}</div>
+                <div className="read-author">{book.author}</div>
+                <div className="read-meta">
+                  on the shelf since {fmtDate(r.startDate)}
+                  {avg != null && <span> · avg {avg.toFixed(1)}★ ({r.feedback.length})</span>}
+                </div>
+                <div className="read-actions">
+                  {mine ? (
+                    <Pill tone="ok">You rated it {mine.star}★</Pill>
+                  ) : (
+                    <Btn kind="primary" onClick={() => setFbFor(r)}>I finished it — rate it</Btn>
+                  )}
+                  {can(club, me, "host_votes", r.scope) && (
+                    <Btn onClick={() => mutate((d) => {
+                      const c = d.clubs.find((x) => x.id === club.id);
+                      c.readings.find((x) => x.id === r.id).status = "completed";
+                      return d;
+                    })}>Move to shelf history</Btn>
+                  )}
+                </div>
+                {admin && r.feedback.some((f) => f.comment) && (
+                  <details className="verbatim">
+                    <summary>Verbatim feedback (admins only)</summary>
+                    {r.feedback.filter((f) => f.comment).map((f, i) => (
+                      <blockquote key={i}>“{f.comment}” <cite>— {db.users.find((u) => u.id === f.userId)?.name}</cite></blockquote>
+                    ))}
+                  </details>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {fbFor && <FeedbackFlow db={db} club={club} me={me} reading={fbFor} onDone={() => setFbFor(null)} mutate={mutate} />}
+    </div>
+  );
+}
+
+/* ---------------- FEEDBACK FLOW ---------------- */
+function FeedbackFlow({ db, club, me, reading, onDone, mutate }) {
+  const book = club.books.find((b) => b.id === reading.bookId);
+  const [star, setStar] = useState(0);
+  const [step, setStep] = useState("star");
+  const [queue, setQueue] = useState([]);
+  const [results, setResults] = useState([]);
+  const [comment, setComment] = useState("");
+
+  const beginCompare = (s) => {
+    setStar(s);
+    const ranking = club.rankings?.[me] || [];
+    const tier = ranking.filter((r) => r.star === s && r.bookId !== book.id);
+    const recent = [...tier].sort((a, b) => b.at - a.at).slice(0, 6);
+    const ordered = tier.filter((r) => recent.some((x) => x.bookId === r.bookId));
+    if (ordered.length === 0) setStep("comment");
+    else { setQueue(ordered); setResults([]); setStep("compare"); }
+  };
+  const answer = (preferredNew) => {
+    const cur = queue[results.length];
+    const next = [...results, { bookId: cur.bookId, preferredNew }];
+    setResults(next);
+    if (next.length >= queue.length) setStep("comment");
+  };
+  const submit = () => {
+    mutate((d) => {
+      const c = d.clubs.find((x) => x.id === club.id);
+      const r = c.readings.find((x) => x.id === reading.id);
+      r.feedback.push({ userId: me, star, comment: comment.trim(), at: now() });
+      if (!c.rankings) c.rankings = {};
+      c.rankings[me] = insertIntoRanking(c.rankings[me] || [], { bookId: book.id, star, at: now() }, results);
+      return d;
+    });
+    onDone();
+  };
+  const cur = queue[results.length];
+  const curBook = cur && club.books.find((b) => b.id === cur.bookId);
+
+  return (
+    <Modal title={`How was “${book.title}”?`} onClose={onDone}>
+      {step === "star" && (
+        <div className="fb-step">
+          <p className="fb-q">Start with a star rating.</p>
+          <Stars value={star} onChange={beginCompare} size={34} />
+          <p className="field-hint">Next, we'll place it among books you've rated the same.</p>
+        </div>
+      )}
+      {step === "compare" && curBook && (
+        <div className="fb-step">
+          <Eyebrow>Comparison {results.length + 1} of {queue.length}</Eyebrow>
+          <p className="fb-q">Did you enjoy it more or less than…</p>
+          <div className="fb-vs">
+            <div className="fb-book"><Cover book={book} w={56} h={82} /><span>{book.title}</span></div>
+            <span className="fb-vs-mark">vs</span>
+            <div className="fb-book"><Cover book={curBook} w={56} h={82} /><span>{curBook.title}</span></div>
+          </div>
+          <div className="fb-btns">
+            <Btn kind="primary" onClick={() => answer(true)}>Liked “{book.title}” more</Btn>
+            <Btn kind="soft" onClick={() => answer(false)}>Liked “{curBook.title}” more</Btn>
+          </div>
+        </div>
+      )}
+      {step === "comment" && (
+        <div className="fb-step">
+          <p className="fb-q">Anything you'd tell the organizers? <span className="quiet-note">(goes to admins only)</span></p>
+          <textarea className="input" rows={3} value={comment} onChange={(e) => setComment(e.target.value)}
+            placeholder="Optional — pacing, discussion-worthiness, pick more/less like this…" />
+          <div className="fb-btns"><Btn kind="primary" onClick={submit}>Submit feedback</Btn></div>
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+/* ---------------- VOTES TAB (lifecycle: nominating → open → closed) ---------------- */
+function VotesTab({ db, club, me, mutate, notify, closeVote, visibleScope, myChapters }) {
+  const [creating, setCreating] = useState(false);
+  const votes = [...club.votes].filter((v) => visibleScope(v.scope)).sort((a, b) => b.createdAt - a.createdAt);
+  return (
+    <div>
+      <div className="row-between">
+        <p className="sub">Every vote starts open for nominations. Admins shortlist, then open voting (max 7 books). Ballots are final once cast.</p>
+        {canAnywhere(club, me, "host_votes") && <Btn kind="primary" onClick={() => setCreating(true)}>Start a vote</Btn>}
+      </div>
+      {votes.length === 0 && <Empty>No votes yet. Start one to open the floor for nominations.</Empty>}
+      {votes.map((v) => <VoteCard key={v.id} {...{ db, club, me, vote: v, mutate, notify, closeVote }} />)}
+      {creating && <NewVoteModal {...{ db, club, me, mutate, notify, myChapters }} onClose={() => setCreating(false)} />}
+    </div>
+  );
+}
+
+function Phase({ vote }) {
+  const phases = [["nominating", "1 Nominations"], ["open", "2 Voting"], ["closed", "3 Result"]];
+  const idx = phases.findIndex(([p]) => p === vote.status);
+  return (
+    <div className="vote-phase">
+      {phases.map(([p, label], i) => (
+        <span key={p} className={`ph ${i === idx ? "on" : i < idx ? "done" : ""}`}>{label}</span>
+      ))}
+    </div>
+  );
+}
+
+function VoteCard({ db, club, me, vote, mutate, notify, closeVote }) {
+  const eligible = scopeMembers(club, vote.scope);
+  const amEligible = eligible.some((m) => m.userId === me);
+  const isHost = can(club, me, "host_votes", vote.scope) || vote.delegatedTo === me || vote.createdBy === me;
+  const canCurate = isHost || can(club, me, "manage_nominations", vote.scope);
+  const delegate = vote.delegatedTo && db.users.find((u) => u.id === vote.delegatedTo)?.name;
+  const noms = club.nominations.filter((n) => n.voteId === vote.id);
+  const shortlisted = noms.filter((n) => n.status === "shortlisted");
+  const [nominating, setNominating] = useState(false);
+  const [opening, setOpening] = useState(false);
+
+  return (
+    <div className="vote-card">
+      <div className="vote-head">
+        <div>
+          <div className="vote-title">{vote.track || (vote.type === "single" ? "Top pick vote" : "Ranked vote")}</div>
+          <div className="vote-meta">
+            <Pill>{scopeLabel(club, vote.scope)}</Pill>
+            <Pill>{vote.type === "single" ? "top pick" : "stack rank"}</Pill>
+            {delegate && <Pill tone="accent">hosted by {delegate}</Pill>}
+            {vote.status === "nominating" && <Pill tone="pink">open for nominations</Pill>}
+            {vote.status === "open" && <Pill tone="ok">{vote.closesAt ? timeLeft(vote.closesAt) : "closes manually"}</Pill>}
+            {vote.status === "closed" && <Pill>closed</Pill>}
+          </div>
+          <Phase vote={vote} />
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          {vote.status === "nominating" && amEligible && <Btn kind="primary" onClick={() => setNominating(true)}>Nominate a book</Btn>}
+          {vote.status === "nominating" && isHost && (
+            <Btn kind="soft" disabled={shortlisted.length < 2} onClick={() => setOpening(true)}>
+              Open voting ({shortlisted.length} shortlisted)
+            </Btn>
+          )}
+          {vote.status === "open" && isHost && (
+            <Btn onClick={() => mutate((d) => {
+              const c = d.clubs.find((x) => x.id === club.id);
+              const v = c.votes.find((x) => x.id === vote.id);
+              closeVote(d, c, v);
+              return d;
+            })}>Close vote</Btn>
+          )}
+        </div>
+      </div>
+
+      {vote.status === "nominating" && (
+        <NominationList {...{ db, club, vote, noms, canCurate, mutate, notify }} />
+      )}
+      {vote.status !== "nominating" && (
+        <VoteBallotAndTracker {...{ db, club, me, vote, eligible, amEligible, mutate }} />
+      )}
+
+      {nominating && <NominateModal {...{ db, club, me, vote, mutate, notify }} onClose={() => setNominating(false)} />}
+      {opening && <OpenVotingModal {...{ db, club, me, vote, shortlisted, mutate, notify }} onClose={() => setOpening(false)} />}
+    </div>
+  );
+}
+
+function NominationList({ db, club, vote, noms, canCurate, mutate, notify }) {
+  if (noms.length === 0) return <Empty>No nominations yet — open the floor by nominating a book for this vote.</Empty>;
+  const setStatus = (nomId, status) => {
+    mutate((d) => {
+      const c = d.clubs.find((x) => x.id === club.id);
+      const n = c.nominations.find((x) => x.id === nomId);
+      n.status = status;
+      const book = c.books.find((b) => b.id === n.bookId);
+      notify(d, [n.by], `Your nomination “${book?.title}” was ${status}`, { clubId: c.id, tab: "votes" });
+      return d;
+    });
+  };
+  return (
+    <div className="nom-list">
+      {noms.map((n) => {
+        const book = club.books.find((b) => b.id === n.bookId);
+        if (!book) return null;
+        const by = db.users.find((u) => u.id === n.by)?.name;
+        return (
+          <div key={n.id} className="nom-row">
+            <Cover book={book} />
+            <div className="nom-info">
+              <div className="nom-title">{book.title} <span className="nom-author">· {book.author}</span></div>
+              <div className="nom-meta">
+                {book.genres?.map((g) => <Pill key={g}>{g}</Pill>)}
+                <span>{book.length} {book.lengthUnit}</span>
+                <span>by {by}</span>
+                {n.dupAck && <Pill tone="warn">re-read</Pill>}
+              </div>
+              {book.synopsis && <p className="nom-syn">{book.synopsis}</p>}
+              {book.commentary && <p className="nom-comm">“{book.commentary}” <cite>— {by}</cite></p>}
+            </div>
+            <div className="nom-side">
+              <Pill tone={n.status === "shortlisted" ? "ok" : n.status === "rejected" ? "warn" : undefined}>{n.status}</Pill>
+              {canCurate && n.status === "pending" && (
+                <React.Fragment>
+                  <Btn kind="soft" onClick={() => setStatus(n.id, "shortlisted")}>Shortlist</Btn>
+                  <Btn onClick={() => setStatus(n.id, "rejected")}>Reject</Btn>
+                </React.Fragment>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function OpenVotingModal({ db, club, me, vote, shortlisted, mutate, notify, onClose }) {
+  const [sel, setSel] = useState(shortlisted.slice(0, 7).map((n) => n.bookId));
+  const toggle = (bookId) =>
+    setSel((s) => s.includes(bookId) ? s.filter((x) => x !== bookId) : s.length >= 7 ? s : [...s, bookId]);
+  return (
+    <Modal title="Open voting" onClose={onClose} wide>
+      <p className="sub">Confirm the ballot — up to 7 books. {shortlisted.length > 7 ? "You have more than 7 shortlisted, so pick which make this round." : ""}</p>
+      <div className="pick-grid">
+        {shortlisted.map((n) => {
+          const b = club.books.find((x) => x.id === n.bookId);
+          const on = sel.includes(n.bookId);
+          return (
+            <button key={n.id} className={`pick ${on ? "on" : ""}`} onClick={() => toggle(n.bookId)}>
+              <Cover book={b} w={36} h={52} /><span>{b?.title}</span>
+            </button>
+          );
+        })}
+      </div>
+      {sel.length >= 7 && <p className="form-status">Seven is the max per round.</p>}
+      <Btn kind="primary" disabled={sel.length < 2} onClick={() => {
+        mutate((d) => {
+          const c = d.clubs.find((x) => x.id === club.id);
+          const v = c.votes.find((x) => x.id === vote.id);
+          v.options = sel;
+          v.status = "open";
+          v.votingOpenedAt = now();
+          v.closesAt = v.closeDays ? now() + v.closeDays * DAY : null;
+          notify(d, scopeMembers(c, v.scope).map((m) => m.userId).filter((u) => u !== me),
+            `Voting is open${v.track ? ` — ${v.track}` : ""} in ${c.name}`, { clubId: c.id, tab: "votes" });
+          return d;
+        });
+        onClose();
+      }}>Open voting with {sel.length} books</Btn>
+    </Modal>
+  );
+}
+
+function VoteBallotAndTracker({ db, club, me, vote, eligible, amEligible, mutate }) {
+  const myBallot = vote.ballots.find((b) => b.userId === me);
+  const standings = voteStandings(vote);
+  const pct = eligible.length ? Math.round((vote.ballots.length / eligible.length) * 100) : 0;
+  const maxPts = Math.max(1, standings[0]?.points || 1);
+  const [ranking, setRanking] = useState(vote.options);
+  const [choice, setChoice] = useState(null);
+  const move = (i, dir) => {
+    const r = [...ranking]; const j = i + dir;
+    if (j < 0 || j >= r.length) return;
+    [r[i], r[j]] = [r[j], r[i]];
+    setRanking(r);
+  };
+  const cast = () => {
+    mutate((d) => {
+      const c = d.clubs.find((x) => x.id === club.id);
+      const v = c.votes.find((x) => x.id === vote.id);
+      if (v.ballots.some((b) => b.userId === me)) return d;
+      v.ballots.push(vote.type === "single" ? { userId: me, choice, at: now() } : { userId: me, ranking, at: now() });
+      return d;
+    });
+  };
+  return (
+    <React.Fragment>
+      <div className="tracker">
+        <div>
+          <Eyebrow>Participation</Eyebrow>
+          <div className="part-bar"><div className="part-fill" style={{ width: `${pct}%` }} /></div>
+          <span className="part-n">{pct}% · {vote.ballots.length}/{eligible.length} voted</span>
+        </div>
+        <div>
+          <Eyebrow>{vote.status === "closed" ? "Final result" : "Currently leading"}</Eyebrow>
+          {standings.map((s, i) => {
+            const b = club.books.find((x) => x.id === s.bookId);
+            return (
+              <div key={s.bookId} className={`stand-row ${vote.winnerId === s.bookId ? "winner" : ""}`}>
+                <span className="stand-rank mono">{i + 1}</span>
+                <span className="stand-title">{vote.winnerId === s.bookId ? "🏆 " : ""}{b?.title}</span>
+                <div className="stand-bar"><div style={{ width: `${(s.points / maxPts) * 100}%` }} /></div>
+                <span className="stand-pts mono">{s.points}{vote.type === "single" ? " votes" : " pts"}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      {vote.status === "closed" && vote.winnerId && (
+        <p className="quiet-note" style={{ marginTop: 8 }}>The winner was added to the shelf as “currently reading.”</p>
+      )}
+      {vote.status === "open" && amEligible && (
+        myBallot ? (
+          <p className="quiet-note" style={{ marginTop: 10 }}>Your ballot is in — ballots can't be changed after submitting.</p>
+        ) : (
+          <div className="ballot">
+            <Eyebrow>Your ballot {vote.type === "ranked" && "— order best to last"}</Eyebrow>
+            {vote.type === "single" ? (
+              <div className="ballot-single">
+                {vote.options.map((id) => {
+                  const b = club.books.find((x) => x.id === id);
+                  return (
+                    <label key={id} className={`ballot-opt ${choice === id ? "sel" : ""}`}>
+                      <input type="radio" name={`v${vote.id}`} checked={choice === id} onChange={() => setChoice(id)} />
+                      <Cover book={b} w={30} h={44} /> {b?.title}
+                    </label>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="ballot-rank">
+                {ranking.map((id, i) => {
+                  const b = club.books.find((x) => x.id === id);
+                  return (
+                    <div key={id} className="rank-row">
+                      <span className="mono stand-rank">{i + 1}</span>
+                      <Cover book={b} w={30} h={44} />
+                      <span className="stand-title">{b?.title}</span>
+                      <span className="rank-btns">
+                        <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up">↑</button>
+                        <button onClick={() => move(i, 1)} disabled={i === ranking.length - 1} aria-label="Move down">↓</button>
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <Btn kind="primary" disabled={vote.type === "single" && !choice} onClick={cast}>Submit final ballot</Btn>
+          </div>
+        )
+      )}
+    </React.Fragment>
+  );
+}
+
+function NewVoteModal({ db, club, me, mutate, notify, myChapters, onClose }) {
+  const scopes = [
+    ...(can(club, me, "host_votes", "club") ? [["club", "Whole club (all chapters)"]] : []),
+    ...club.chapters.filter((c) => can(club, me, "host_votes", c.id)).map((c) => [c.id, c.name]),
+  ];
+  const [scope, setScope] = useState(scopes[0]?.[0] || "club");
+  const [type, setType] = useState("single");
+  const [track, setTrack] = useState("");
+  const [closeMode, setCloseMode] = useState("timed");
+  const [days, setDays] = useState(5);
+  const [delegateTo, setDelegateTo] = useState("");
+  return (
+    <Modal title="Start a vote" onClose={onClose} wide>
+      <p className="sub">The vote opens for nominations first. Once you've shortlisted 2–7 books, you open voting.</p>
+      <div className="form-grid">
+        <Field label="Scope" hint="Club-level votes reach every chapter; chapter votes stay local.">
+          <select className="input" value={scope} onChange={(e) => setScope(e.target.value)}>
+            {scopes.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+        </Field>
+        <Field label="Track label (optional)" hint="For parallel reads, e.g. “Fiction pick”.">
+          <input className="input" value={track} onChange={(e) => setTrack(e.target.value)} />
+        </Field>
+        <Field label="Vote type">
+          <select className="input" value={type} onChange={(e) => setType(e.target.value)}>
+            <option value="single">Top pick (one choice)</option>
+            <option value="ranked">Stack rank (Borda count)</option>
+          </select>
+        </Field>
+        <Field label="Voting window (starts when voting opens)">
+          <div className="len-row">
+            <select className="input" value={closeMode} onChange={(e) => setCloseMode(e.target.value)}>
+              <option value="timed">Auto-close after…</option>
+              <option value="manual">Close manually</option>
+            </select>
+            {closeMode === "timed" && (
+              <select className="input" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+                {[1, 2, 3, 5, 7, 14].map((d) => <option key={d} value={d}>{d} day{d > 1 ? "s" : ""}</option>)}
+              </select>
+            )}
+          </div>
+        </Field>
+        <Field label="Delegate hosting (optional)" hint="They can shortlist, open, and close just this vote.">
+          <select className="input" value={delegateTo} onChange={(e) => setDelegateTo(e.target.value)}>
+            <option value="">No delegation</option>
+            {scopeMembers(club, scope).filter((m) => m.userId !== me).map((m) => (
+              <option key={m.userId} value={m.userId}>{db.users.find((u) => u.id === m.userId)?.name}</option>
+            ))}
+          </select>
+        </Field>
+      </div>
+      <Btn kind="primary" onClick={() => {
+        mutate((d) => {
+          const c = d.clubs.find((x) => x.id === club.id);
+          c.votes.push({
+            id: uid(), scope, track: track.trim(), createdBy: me, delegatedTo: delegateTo || null,
+            type, closeDays: closeMode === "timed" ? days : null, options: [],
+            createdAt: now(), votingOpenedAt: null, closesAt: null, status: "nominating",
+            ballots: [], winnerId: null,
+          });
+          notify(d, scopeMembers(c, scope).map((m) => m.userId).filter((u) => u !== me),
+            `New vote in ${c.name}${track ? ` — ${track.trim()}` : ""} is open for nominations`, { clubId: c.id, tab: "votes" });
+          return d;
+        });
+        onClose();
+      }}>Open for nominations</Btn>
+    </Modal>
+  );
+}
+
+/* ---------------- NOMINATE (tied to a vote) ---------------- */
+function NominateModal({ db, club, me, vote, mutate, notify, onClose }) {
+  const blank = { title: "", author: "", cover: "", genres: "", length: "", lengthUnit: "pages", synopsis: "", commentary: "", source: "manual" };
+  const [f, setF] = useState(blank);
+  const [searching, setSearching] = useState(false);
+  const [apiNote, setApiNote] = useState("");
+  const [results, setResults] = useState([]);
+  const [dupWarn, setDupWarn] = useState(null);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  const search = async () => {
+    if (!f.title.trim()) return;
+    setSearching(true); setApiNote(""); setResults([]);
+    try {
+      const q = encodeURIComponent(f.title.trim());
+      const res = await fetch(`https://openlibrary.org/search.json?q=${q}&limit=5&fields=title,author_name,cover_i,first_sentence,number_of_pages_median,subject`);
+      const data = await res.json();
+      if (!data.docs?.length) setApiNote("No matches found — fill in the details manually below.");
+      else setResults(data.docs);
+    } catch (e) {
+      setApiNote("Couldn't reach the book database — manual entry works just as well.");
+    }
+    setSearching(false);
+  };
+  const pick = (doc) => {
+    setF({
+      ...f,
+      title: doc.title || f.title,
+      author: (doc.author_name || [])[0] || f.author,
+      cover: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : "",
+      genres: (doc.subject || []).slice(0, 2).join(", "),
+      length: doc.number_of_pages_median || f.length,
+      synopsis: Array.isArray(doc.first_sentence) ? doc.first_sentence[0] : (doc.first_sentence || f.synopsis),
+      source: "api",
+    });
+    setResults([]);
+  };
+  const attempt = (ack) => {
+    if (!ack) {
+      const match = club.readings.find((r) => {
+        const b = club.books.find((x) => x.id === r.bookId);
+        return b && b.title.trim().toLowerCase() === f.title.trim().toLowerCase();
+      });
+      if (match) {
+        const b = club.books.find((x) => x.id === match.bookId);
+        setDupWarn({ book: b, when: match.startDate });
+        return;
+      }
+    }
+    submit(ack === true);
+  };
+  const submit = (dupAck) => {
+    mutate((d) => {
+      const c = d.clubs.find((x) => x.id === club.id);
+      const bookId = uid();
+      c.books.push({
+        id: bookId, title: f.title.trim(), author: f.author.trim(), cover: f.cover || null,
+        genres: f.genres.split(",").map((s) => s.trim()).filter(Boolean),
+        length: Number(f.length) || 0, lengthUnit: f.lengthUnit,
+        synopsis: f.synopsis.trim(), commentary: f.commentary.trim(), source: f.source, addedBy: me,
+      });
+      c.nominations.push({ id: uid(), voteId: vote.id, bookId, by: me, scope: vote.scope, status: "pending", dupAck, at: now() });
+      const curators = c.members
+        .filter((m) => (can(c, m.userId, "manage_nominations", vote.scope) || can(c, m.userId, "host_votes", vote.scope)) && m.userId !== me)
+        .map((m) => m.userId);
+      const uname = d.users.find((u) => u.id === me)?.name;
+      notify(d, curators, `${uname} nominated “${f.title.trim()}” for the ${vote.track || "current"} vote`, { clubId: c.id, tab: "votes" });
+      return d;
+    });
+    onClose();
+  };
+
+  return (
+    <Modal title={`Nominate for: ${vote.track || "this vote"}`} onClose={onClose} wide>
+      {dupWarn ? (
+        <div className="dup-warn">
+          <p><strong>“{dupWarn.book.title}”</strong> was already read by this club (started {fmtDate(dupWarn.when)}).</p>
+          <p className="sub">Nominate it anyway as a re-read, or cancel?</p>
+          <div className="fb-btns">
+            <Btn kind="primary" onClick={() => attempt(true)}>Continue nomination anyway</Btn>
+            <Btn kind="soft" onClick={() => setDupWarn(null)}>Cancel</Btn>
+          </div>
+        </div>
+      ) : (
+        <React.Fragment>
+          <div className="search-row">
+            <input className="input" placeholder="Title (or title + author) — we'll try to fetch the details"
+              value={f.title} onChange={set("title")} onKeyDown={(e) => e.key === "Enter" && search()} />
+            <Btn kind="soft" onClick={search} disabled={searching}>{searching ? "Searching…" : "Look up"}</Btn>
+          </div>
+          {apiNote && <p className="form-status">{apiNote}</p>}
+          {results.length > 0 && (
+            <div className="api-results">
+              {results.map((r, i) => (
+                <button key={i} className="api-result" onClick={() => pick(r)}>
+                  <strong>{r.title}</strong> {r.author_name?.[0] && <span>· {r.author_name[0]}</span>}
+                  {r.number_of_pages_median && <span className="quiet-note"> · {r.number_of_pages_median}p</span>}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="form-grid">
+            <Field label="Author"><input className="input" value={f.author} onChange={set("author")} /></Field>
+            <Field label="Genre(s), comma-separated"><input className="input" value={f.genres} onChange={set("genres")} /></Field>
+            <Field label="Length">
+              <div className="len-row">
+                <input className="input" type="number" value={f.length} onChange={set("length")} />
+                <select className="input" value={f.lengthUnit} onChange={set("lengthUnit")}>
+                  <option value="pages">pages</option><option value="hours">hours (audio)</option>
+                </select>
+              </div>
+            </Field>
+            <Field label="Cover image URL (optional)"><input className="input" value={f.cover} onChange={set("cover")} /></Field>
+          </div>
+          <Field label="Official synopsis"><textarea className="input" rows={2} value={f.synopsis} onChange={set("synopsis")} /></Field>
+          <Field label="Your commentary (optional)"><textarea className="input" rows={2} value={f.commentary} onChange={set("commentary")} placeholder="Why this one?" /></Field>
+          <Btn kind="primary" disabled={!f.title.trim() || !f.author.trim()} onClick={() => attempt(false)}>Nominate</Btn>
+        </React.Fragment>
+      )}
+    </Modal>
+  );
+}
+
+/* ---------------- SHELF ---------------- */
+function Shelf({ db, club, me, mutate, visibleScope }) {
+  const [fbFor, setFbFor] = useState(null);
+  const done = club.readings.filter((r) => r.status === "completed" && visibleScope(r.scope));
+  const myRanking = club.rankings?.[me] || [];
+  return (
+    <div className="shelf-grid">
+      <div>
+        <Eyebrow>Reading history</Eyebrow>
+        {done.length === 0 && <Empty>No finished books yet — history builds as reads complete.</Empty>}
+        {done.map((r) => {
+          const b = club.books.find((x) => x.id === r.bookId);
+          if (!b) return null;
+          const avg = r.feedback.length ? r.feedback.reduce((s, f) => s + f.star, 0) / r.feedback.length : null;
+          const mine = r.feedback.find((f) => f.userId === me);
+          return (
+            <div key={r.id} className="hist-row">
+              <Cover book={b} />
+              <div>
+                <div className="nom-title">{b.title}</div>
+                <div className="nom-meta">
+                  <span>{b.author}</span><Pill>{scopeLabel(club, r.scope)}</Pill>
+                  {avg != null && <span>avg {avg.toFixed(1)}★ · {r.feedback.length} rating{r.feedback.length > 1 ? "s" : ""}</span>}
+                </div>
+              </div>
+              {!mine && getMember(club, me) && <Btn kind="soft" onClick={() => setFbFor(r)}>Rate it</Btn>}
+              {mine && <Pill tone="ok">{mine.star}★</Pill>}
+            </div>
+          );
+        })}
+      </div>
+      <div>
+        <Eyebrow>Your personal ranking</Eyebrow>
+        {myRanking.length === 0 && <Empty>Rate a book and your ranked list starts here.</Empty>}
+        {myRanking.map((r, i) => {
+          const b = club.books.find((x) => x.id === r.bookId);
+          return b && (
+            <div key={r.bookId} className="rank-list-row">
+              <span className="mono stand-rank">{i + 1}</span>
+              <Cover book={b} w={30} h={44} />
+              <span className="stand-title">{b.title}</span>
+              <span className="rank-star">{"★".repeat(r.star)}</span>
+            </div>
+          );
+        })}
+      </div>
+      {fbFor && <FeedbackFlow db={db} club={club} me={me} reading={fbFor} onDone={() => setFbFor(null)} mutate={mutate} />}
+    </div>
+  );
+}
+
+/* ---------------- EVENTS ---------------- */
+function Events({ db, club, me, mutate, notify, myChapters }) {
+  const [creating, setCreating] = useState(false);
+  const visible = club.events.filter((e) =>
+    e.scope === "club" || isClubAdmin(club, me) ||
+    (Array.isArray(e.scope) && e.scope.some((ch) => myChapters.includes(ch)))
+  ).sort((a, b) => a.at - b.at);
+  const mayManage = canAnywhere(club, me, "manage_events");
+  return (
+    <div>
+      <div className="row-between">
+        <p className="sub">Meetings, wrap-ups, watch parties — open, chapter-only, or sign-up required.</p>
+        {mayManage && <Btn kind="primary" onClick={() => setCreating(true)}>New event</Btn>}
+      </div>
+      {visible.length === 0 && <Empty>No events on the calendar.</Empty>}
+      {visible.map((ev) => <EventCard key={ev.id} {...{ db, club, me, ev, mutate, notify }} />)}
+      {creating && <NewEventModal {...{ db, club, me, mutate, notify }} onClose={() => setCreating(false)} />}
+    </div>
+  );
+}
+
+function EventCard({ db, club, me, ev, mutate, notify }) {
+  const mine = ev.rsvps.find((r) => r.userId === me);
+  const approved = ev.rsvps.filter((r) => r.status === "approved");
+  const canManage = ev.scope === "club"
+    ? can(club, me, "manage_events", "club")
+    : ev.scope.some((ch) => can(club, me, "manage_events", ch));
+  const full = ev.capacity != null && approved.length >= ev.capacity;
+  const past = ev.at < now();
+
+  const rsvp = () => {
+    mutate((d) => {
+      const c = d.clubs.find((x) => x.id === club.id);
+      const e = c.events.find((x) => x.id === ev.id);
+      const appr = e.rsvps.filter((r) => r.status === "approved").length;
+      const isFull = e.capacity != null && appr >= e.capacity;
+      let status = "approved";
+      if (e.mode === "adhoc" && e.requiresApproval) status = "requested";
+      if (isFull) status = "waitlisted";
+      e.rsvps.push({ userId: me, status, at: now() });
+      if (status === "requested") {
+        const admins = c.members.filter((m) =>
+          e.scope === "club" ? can(c, m.userId, "manage_events", "club")
+            : e.scope.some((ch) => can(c, m.userId, "manage_events", ch))
+        ).map((m) => m.userId).filter((u) => u !== me);
+        notify(d, admins, `${d.users.find((u) => u.id === me)?.name} requested a spot at “${e.name}”`, { clubId: c.id, tab: "events" });
+      }
+      return d;
+    });
+  };
+  const decide = (userId, status) => {
+    mutate((d) => {
+      const c = d.clubs.find((x) => x.id === club.id);
+      const e = c.events.find((x) => x.id === ev.id);
+      const r = e.rsvps.find((x) => x.userId === userId);
+      r.status = status;
+      const text = status === "approved" ? `You're in for “${e.name}”`
+        : status === "waitlisted" ? `You're waitlisted for “${e.name}”`
+        : `You weren't able to join “${e.name}” this time`;
+      notify(d, [userId], text, { clubId: c.id, tab: "events" });
+      return d;
+    });
+  };
+
+  return (
+    <div className="ev-card">
+      <div className="ev-date">
+        <span className="ev-day">{new Date(ev.at).getDate()}</span>
+        <span className="ev-mon">{new Date(ev.at).toLocaleString(undefined, { month: "short" })}</span>
+      </div>
+      <div className="ev-body">
+        <div className="ev-name">{ev.name} {past && <Pill>past</Pill>}</div>
+        <div className="nom-meta">
+          <span>{fmtDateTime(ev.at)}</span>
+          <span>{ev.location}</span>
+          <Pill>{ev.scope === "club" ? "whole club" : ev.scope.map((c) => club.chapters.find((x) => x.id === c)?.name).join(", ")}</Pill>
+          <Pill tone={ev.mode === "adhoc" ? "accent" : undefined}>
+            {ev.mode === "open" ? "open" : ev.mode === "chapter" ? "chapter-only" : "sign-up required"}
+          </Pill>
+          {ev.capacity != null && <Pill tone={full ? "pink" : undefined}>{approved.length}/{ev.capacity} spots</Pill>}
+        </div>
+        <p className="ev-desc">{ev.desc}</p>
+        {!past && (mine ? (
+          mine.status === "approved" ? <Pill tone="ok">You're in</Pill>
+          : mine.status === "requested" ? <Pill tone="accent">Request pending — an organizer will review it</Pill>
+          : mine.status === "waitlisted" ? <Pill tone="warn">Waitlisted</Pill>
+          : <Pill>You weren't able to join this event</Pill>
+        ) : (
+          <Btn kind="soft" onClick={rsvp}>
+            {ev.mode === "adhoc" ? (full ? "Join waitlist" : "Sign up") : "I'll be there"}
+          </Btn>
+        ))}
+        {canManage && ev.rsvps.some((r) => r.status === "requested") && (
+          <div className="ev-requests">
+            <Eyebrow>Requests to review</Eyebrow>
+            {ev.rsvps.filter((r) => r.status === "requested").map((r) => (
+              <div key={r.userId} className="req-row">
+                <span>{db.users.find((u) => u.id === r.userId)?.name}</span>
+                <Btn kind="soft" onClick={() => decide(r.userId, full ? "waitlisted" : "approved")}>{full ? "Waitlist" : "Approve"}</Btn>
+                <Btn onClick={() => decide(r.userId, "rejected")}>Decline</Btn>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function NewEventModal({ db, club, me, mutate, notify, onClose }) {
+  const [f, setF] = useState({ name: "", desc: "", date: "", time: "19:00", location: "", mode: "open", capacity: "", requiresApproval: false });
+  const [chs, setChs] = useState([]);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
+  return (
+    <Modal title="New event" onClose={onClose} wide>
+      <div className="form-grid">
+        <Field label="Event name"><input className="input" value={f.name} onChange={set("name")} /></Field>
+        <Field label="Location or link"><input className="input" value={f.location} onChange={set("location")} /></Field>
+        <Field label="Date"><input className="input" type="date" value={f.date} onChange={set("date")} /></Field>
+        <Field label="Time"><input className="input" type="time" value={f.time} onChange={set("time")} /></Field>
+        <Field label="Who's it for">
+          <select className="input" value={f.mode} onChange={set("mode")}>
+            <option value="open">Open — whole club</option>
+            <option value="chapter">Specific chapter(s)</option>
+            <option value="adhoc">Ad hoc — sign-up required</option>
+          </select>
+        </Field>
+        <Field label="Capacity (blank = unlimited)"><input className="input" type="number" value={f.capacity} onChange={set("capacity")} /></Field>
+      </div>
+      {f.mode !== "open" && club.chapters.length > 0 && (
+        <Field label="Chapters">
+          <div className="chip-row">
+            {club.chapters.map((c) => (
+              <button key={c.id} className={`chip ${chs.includes(c.id) ? "on" : ""}`}
+                onClick={() => setChs((s) => s.includes(c.id) ? s.filter((x) => x !== c.id) : [...s, c.id])}>
+                {c.name}
+              </button>
+            ))}
+          </div>
+        </Field>
+      )}
+      {f.mode === "adhoc" && (
+        <label className="check-row">
+          <input type="checkbox" checked={f.requiresApproval} onChange={set("requiresApproval")} />
+          An organizer approves each sign-up
+        </label>
+      )}
+      <Field label="Description"><textarea className="input" rows={2} value={f.desc} onChange={set("desc")} /></Field>
+      <Btn kind="primary" disabled={!f.name.trim() || !f.date} onClick={() => {
+        const at = new Date(`${f.date}T${f.time || "19:00"}`).getTime();
+        mutate((d) => {
+          const c = d.clubs.find((x) => x.id === club.id);
+          const scope = f.mode === "open" || chs.length === 0 ? "club" : chs;
+          c.events.push({
+            id: uid(), scope, name: f.name.trim(), desc: f.desc.trim(), at,
+            location: f.location.trim(), mode: f.mode,
+            capacity: f.capacity === "" ? null : Number(f.capacity),
+            requiresApproval: !!f.requiresApproval, rsvps: [],
+          });
+          const audience = scope === "club" ? c.members : c.members.filter((m) => m.chapterIds?.some((ch) => scope.includes(ch)));
+          notify(d, audience.map((m) => m.userId).filter((u) => u !== me),
+            `New event in ${c.name}: “${f.name.trim()}” on ${fmtDate(at)}`, { clubId: c.id, tab: "events" });
+          return d;
+        });
+        onClose();
+      }}>Create event</Btn>
+    </Modal>
+  );
+}
+
+/* ---------------- MEMBERS (grouped by role, chapter dropdown filter) ---------------- */
+function Members({ db, club, me, mutate, notify }) {
+  const amClubAdmin = isClubAdmin(club, me);
+  const mayManage = canAnywhere(club, me, "manage_members");
+  const [newCh, setNewCh] = useState("");
+  const [chFilter, setChFilter] = useState("all");
+  const pending = club.joinRequests.filter((r) => r.status === "pending");
+
+  const decideJoin = (reqId, approve) => {
+    mutate((d) => {
+      const c = d.clubs.find((x) => x.id === club.id);
+      const r = c.joinRequests.find((x) => x.id === reqId);
+      r.status = approve ? "approved" : "rejected";
+      if (approve) c.members.push({ userId: r.userId, role: "member", chapterIds: [], flags: [] });
+      notify(d, [r.userId],
+        approve ? `Your request to join ${c.name} was approved — welcome!` : `Your request to join ${c.name} wasn't approved this time`,
+        approve ? { clubId: c.id, tab: "overview" } : null);
+      return d;
+    });
+  };
+
+  const filtered = club.members.filter((m) => chFilter === "all" || (m.chapterIds || []).includes(chFilter));
+  const groups = [
+    ["Club admins", filtered.filter((m) => m.role === "club_admin")],
+    ["Chapter admins", filtered.filter((m) => m.role === "chapter_admin")],
+    ["Members", filtered.filter((m) => m.role === "member")],
+  ];
+
+  return (
+    <div>
+      {mayManage && pending.length > 0 && (
+        <div className="panel">
+          <Eyebrow>Join requests · {pending.length} waiting</Eyebrow>
+          {pending.map((r) => (
+            <div key={r.id} className="req-row">
+              <div>
+                <strong>{db.users.find((u) => u.id === r.userId)?.name}</strong>
+                {r.message && <p className="nom-syn">“{r.message}”</p>}
+              </div>
+              <Btn kind="soft" onClick={() => decideJoin(r.id, true)}>Approve</Btn>
+              <Btn onClick={() => decideJoin(r.id, false)}>Decline</Btn>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="panel">
+        <Eyebrow>Chapters</Eyebrow>
+        <div className="chapter-bar">
+          <select className="input sm" value={chFilter} onChange={(e) => setChFilter(e.target.value)} style={{ width: "auto", minWidth: 190 }}>
+            <option value="all">All chapters ({club.members.length})</option>
+            {club.chapters.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} ({club.members.filter((m) => (m.chapterIds || []).includes(c.id)).length})
+              </option>
+            ))}
+          </select>
+          {(amClubAdmin || can(club, me, "manage_chapters", "club")) && (
+            <React.Fragment>
+              <input className="input sm" placeholder="New chapter name" value={newCh}
+                onChange={(e) => setNewCh(e.target.value)} style={{ width: "auto", minWidth: 170 }} />
+              <Btn kind="soft" onClick={() => {
+                if (!newCh.trim()) return;
+                mutate((d) => { d.clubs.find((x) => x.id === club.id).chapters.push({ id: uid(), name: newCh.trim() }); return d; });
+                setNewCh("");
+              }}>Add chapter</Btn>
+            </React.Fragment>
+          )}
+          {club.chapters.length === 0 && <span className="quiet-note">No chapters yet — everything runs club-wide until you add one.</span>}
+        </div>
+      </div>
+
+      {groups.map(([label, list]) => list.length > 0 && (
+        <div key={label}>
+          <div className="role-group">{label} · {list.length}</div>
+          {list.map((m) => (
+            <MemberRow key={m.userId} {...{ db, club, me, m, mutate, amClubAdmin, mayManage }} />
+          ))}
+        </div>
+      ))}
+      {filtered.length === 0 && <Empty>No members in this chapter yet.</Empty>}
+    </div>
+  );
+}
+
+function MemberRow({ db, club, me, m, mutate, amClubAdmin, mayManage }) {
+  const u = db.users.find((x) => x.id === m.userId);
+  const [open, setOpen] = useState(false);
+  const roleName = m.role === "club_admin" ? "Club admin"
+    : m.role === "chapter_admin" ? `Chapter admin · ${club.chapters.find((c) => c.id === m.adminChapterId)?.name || "?"}`
+    : "Member";
+  const upd = (fn) => mutate((d) => {
+    const c = d.clubs.find((x) => x.id === club.id);
+    fn(c.members.find((x) => x.userId === m.userId), c, d);
+    return d;
+  });
+  return (
+    <div className="mem-row">
+      <div className="mem-main" onClick={() => (amClubAdmin || mayManage) && setOpen((o) => !o)}>
+        <span className="avatar">{u?.name[0]}</span>
+        <span className="mem-name">{u?.name}{m.userId === me && <span className="quiet-note"> (you)</span>}</span>
+        <Pill tone={m.role !== "member" ? "ink" : undefined}>{roleName}</Pill>
+        {(m.chapterIds || []).map((ch) => <Pill key={ch}>{club.chapters.find((c) => c.id === ch)?.name}</Pill>)}
+        {(m.flags || []).map((f, i) => (
+          <Pill key={i} tone="accent">{FLAGS.find(([id]) => id === f.flag)?.[1]} · {f.scope === "club" ? "club" : club.chapters.find((c) => c.id === f.scope)?.name}</Pill>
+        ))}
+        {(amClubAdmin || mayManage) && <span className="chev">{open ? "▴" : "▾"}</span>}
+      </div>
+      {open && (
+        <div className="mem-edit">
+          {amClubAdmin && (
+            <React.Fragment>
+              <Field label="Base role">
+                <select className="input sm" value={m.role} onChange={(e) => upd((mm) => {
+                  mm.role = e.target.value;
+                  if (mm.role !== "chapter_admin") delete mm.adminChapterId;
+                  else mm.adminChapterId = mm.adminChapterId || club.chapters[0]?.id;
+                })}>
+                  <option value="member">Member</option>
+                  <option value="chapter_admin">Chapter admin</option>
+                  <option value="club_admin">Club admin</option>
+                </select>
+              </Field>
+              {m.role === "chapter_admin" && (
+                <Field label="Admin of chapter">
+                  <select className="input sm" value={m.adminChapterId || ""} onChange={(e) => upd((mm) => { mm.adminChapterId = e.target.value; })}>
+                    {club.chapters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </Field>
+              )}
+            </React.Fragment>
+          )}
+          {mayManage && club.chapters.length > 0 && (
+            <Field label="Chapter membership">
+              <div className="chip-row">
+                {club.chapters.map((c) => {
+                  const on = (m.chapterIds || []).includes(c.id);
+                  return (
+                    <button key={c.id} className={`chip ${on ? "on" : ""}`} onClick={() => upd((mm) => {
+                      mm.chapterIds = on ? mm.chapterIds.filter((x) => x !== c.id) : [...(mm.chapterIds || []), c.id];
+                    })}>{c.name}</button>
+                  );
+                })}
+              </div>
+            </Field>
+          )}
+          {amClubAdmin && m.role === "member" && (
+            <Field label="Limited-admin permissions" hint="Grant specific capabilities without full admin — at club scope or per chapter.">
+              <div className="flag-grid">
+                {FLAGS.map(([flag, label]) => {
+                  const scopesAll = [["club", "club"], ...club.chapters.map((c) => [c.id, c.name])];
+                  return (
+                    <div key={flag} className="flag-block">
+                      <span className="flag-name">{label}</span>
+                      <div className="chip-row">
+                        {scopesAll.map(([sc, sl]) => {
+                          const on = (m.flags || []).some((f) => f.flag === flag && f.scope === sc);
+                          return (
+                            <button key={sc} className={`chip sm ${on ? "on" : ""}`} onClick={() => upd((mm) => {
+                              mm.flags = on
+                                ? mm.flags.filter((f) => !(f.flag === flag && f.scope === sc))
+                                : [...(mm.flags || []), { flag, scope: sc }];
+                            })}>{sl}</button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </Field>
+          )}
+          {amClubAdmin && m.userId !== me && (
+            <Btn onClick={() => upd((mm, c) => { c.members = c.members.filter((x) => x.userId !== m.userId); })}>
+              Remove from club
+            </Btn>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
