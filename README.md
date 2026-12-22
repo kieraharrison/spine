@@ -34,6 +34,8 @@ Run one copy of the server at a time: it keeps the working data in memory and wr
 
 Opening `public/` from a plain web host (GitHub Pages, for example) gives a preview: sample clubs, saved only in that browser.
 
+`.github/workflows/pages.yml` publishes that preview on every push to `main`. In the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.
+
 ## How it fits together
 
 - `public/core.js`: every rule (who may do what, votes, ties, rankings, what each person may see). No I/O.
