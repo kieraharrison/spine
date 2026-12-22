@@ -1,33 +1,49 @@
-# Spine — book club app
+# bookd
 
-A self-contained book club app: nominate books, vote on them, track reading, rank what you've read, and organize events. Runs entirely in the browser — no backend or build step required.
+A mobile web app for running book clubs: vote on the next book, agree on a date, rank what you've read.
 
-## Setup on GitHub Pages
+## Run it
 
-1. Create a new **public** repository on GitHub (e.g. `spine-bookclub`). Public is required for GitHub Pages on a free account.
-2. In the repo, click **Add file → Create new file**, name it `index.html`, paste in the contents of the `index.html` from this project, and commit.
-3. (Optional) Do the same for this `README.md`.
-4. Go to **Settings → Pages**. Under **Build and deployment**, set Source to **Deploy from a branch**, choose branch **main** and folder **/ (root)**, and click **Save**.
-5. Wait a minute or two, then open `https://YOUR-USERNAME.github.io/spine-bookclub/`.
+Needs Node 22.13 or newer. There is nothing to install.
 
-Any future edit to `index.html` (committed to main) redeploys automatically.
+```
+npm run demo    # sample clubs, at http://localhost:3000
+npm start       # empty, for real use
+npm test        # rules and server tests
+python3 test/e2e.py   # browser walkthrough (needs Python Playwright)
+```
 
-## First run
+In demo mode the sign-in screen has one-tap buttons for **claude-test** (member), **mara** (moderator) and **june** (owner). The demo password is `DEMO_PASSWORD` in `server.js`. Demo accounts are only created when `BOOKD_DEMO=1`, so never set that on a live site.
 
-- The **first account created becomes the platform owner** — only that account sees the platform usage dashboard (clubs, users, DAU/WAU/MAU, login trends).
-- On the first-run screen you can optionally **load demo data** to explore a pre-built club. Demo accounts: Kai, Mara, Theo, June, Priya — password `demo`.
+## Put it online
 
-## How the core flow works
+GitHub Pages can't run this, because clubs share data through a server. Use any host that runs Node and gives you a persistent disk. The start command is `npm start`.
 
-1. An admin **starts a vote** → the vote opens for **nominations**.
-2. Members nominate books into that vote (details auto-fetched from Open Library, manual entry as fallback; re-reads trigger a warning you can accept or cancel).
-3. The vote host **shortlists or rejects** nominations, then **opens voting** with 2–7 shortlisted books.
-4. Members cast one final ballot (top pick or stack rank). Live tracker shows participation % and current standings.
-5. The vote closes (on its timer or manually) and the winner lands on the shelf as **currently reading**.
-6. Each member hits **"I finished it — rate it"** when done → star rating → head-to-head comparisons against up to 6 of their same-star books → personal ranked list updates. Written comments go to admins only.
+| Setting | What it does |
+|---|---|
+| `PORT` | Port to listen on (default 3000) |
+| `BOOKD_DB` | Path to the database file. Put it on the persistent disk |
+| `BASE_URL` | Your public address, such as `https://bookd.example`. Needed for invite links and secure cookies |
+| `TRUST_PROXY=1` | Set when the host puts a proxy in front, so rate limits see real addresses |
+| `RESEND_API_KEY`, `MAIL_FROM` | Sends email invites through Resend |
+| `TWILIO_SID`, `TWILIO_TOKEN`, `TWILIO_FROM` | Sends text invites through Twilio |
 
-## Important limitations (by design of this build)
+Without the email or text settings, "Send" opens the moderator's own mail or messages app with the invite written.
 
-- **Storage is per-browser (`localStorage`).** Data does not sync between devices or between different people's browsers. Two club members opening the site see separate, independent copies. To make it truly multi-user with shared data, the storage layer needs a real backend (e.g. Supabase or Firebase) — the app's data model is structured to make that swap straightforward.
-- **Passwords are stored in plain text in the browser** — this login exists to model the user experience, not to provide real security. Don't reuse a real password.
-- Clearing the browser's site data erases everything.
+Run one copy of the server at a time: it keeps the working data in memory and writes every change to SQLite.
+
+Opening `public/` from a plain web host (GitHub Pages, for example) gives a preview: sample clubs, saved only in that browser.
+
+## How it fits together
+
+- `public/core.js`: every rule (who may do what, votes, ties, rankings, what each person may see). No I/O.
+- `server.js`: accounts, sessions, storage, vote timers, cover lookup.
+- `public/api.js`: talks to the server, or runs `core.js` in the browser when there isn't one.
+- `public/app.js`, `art.js`, `styles.css`: screens and drawings.
+- `public/lookup.js`: Open Library search, descriptions and covers. Books without a cover photo get a drawn one.
+- `docs/PRODUCT.md`: feature decisions and what's next.
+- `legacy/`: the original spine build.
+
+## Known gaps
+
+No password reset, Google sign-in or reminders yet. See `docs/PRODUCT.md`.

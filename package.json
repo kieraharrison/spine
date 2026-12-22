@@ -1,0 +1,13 @@
+{
+  "name": "bookd",
+  "version": "0.1.0",
+  "description": "A mobile web app for running book clubs",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server.js",
+    "demo": "BOOKD_DEMO=1 BOOKD_DB=demo.db node server.js",
+    "test": "node --test test/*.test.js"
+  }
+}
