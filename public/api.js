@@ -3,7 +3,7 @@ import { act, addUser, view, settle, peekInvite, RuleError } from './core.js';
 import { seed, DEMO_PEOPLE, CATALOGUE } from './seed.js';
 import { searchBooks, describe, findMatch } from './lookup.js';
 
-const KEY = 'bookd-preview-1';
+const KEY = 'bookd-preview-2';
 
 function remote(first) {
   const call = async (path, data) => {

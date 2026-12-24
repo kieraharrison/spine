@@ -29,6 +29,9 @@ export const goose = (cls = '') => h`<svg class="goose ${cls}" viewBox="0 0 230 
 const P = {
   home: '<path d="M4 5.5C7 4 10 4.300 12 6c2-1.700 5-2 8-.5V19c-3-1.500-6-1.200-8 .5C10 17.800 7 17.500 4 19zM12 6v13.500"/>',
   votes: '<path d="M4 13h16v7H4zM8 13V5h8v8M10 9l1.500 1.500L14.500 7.500"/>',
+  tbr: '<path d="M7 4h10v16l-5-4-5 4z"/>',
+  insta: '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.600"/><path d="M16.500 7.500h.01" stroke-width="2.600"/>',
+  arrowup: '<path d="M12 19V5M6 11l6-6 6 6"/>', arrowdown: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   history: '<path d="M4 20h16M6 20V6h3v14M11 20V4h3v16M16.500 20l2.200-12 1.800.4"/>',
   club: '<circle cx="9" cy="8.500" r="3"/><path d="M3.500 19c.5-3.500 2.500-5 5.500-5s5 1.500 5.500 5M15 6a2.800 2.800 0 0 1 0 5.500M17 14.300c2 .6 3.200 2.100 3.500 4.700"/>',
   you: '<circle cx="12" cy="8" r="3.500"/><path d="M5 20c.7-4 3.200-6 7-6s6.300 2 7 6"/>',
@@ -72,5 +75,5 @@ export const face = (p, cls = '') => { const c = HUES[hash(p.id) % 6]; return h`
 /** The profile shelf: one spine per book. Thicker means longer, colour is how you felt. */
 export function shelf(books) {
   const fill = { loved: ['#DC4A22', '#fff'], fine: ['#2B50C8', '#fff'], nope: ['#17211F', '#fff'], now: ['#F8DD8B', '#17211F'] };
-  return h`<div class="spines">${books.map((b) => { const [bg, fg] = fill[b.feel]; const n = hash(b.book.title); return h`<button class="spine" data-do="book" data-book="${b.book.id}" data-club="${b.clubId}" aria-label="${b.book.title}${b.feel === 'now' ? ', reading now' : ''}" style="--w:${Math.round(17 + Math.min(b.book.pages || 280, 700) / 20)}px;--t:${70 + (n % 28)}%;background:${bg};color:${fg}"><span>${b.book.title}</span></button>`; })}</div>`;
+  return h`<div class="spines">${books.map((b) => { const [bg, fg] = fill[b.feel]; const n = hash(b.book.title); return h`<button class="spine" data-do="book" data-key="${b.key}" aria-label="${b.book.title}${b.feel === 'now' ? ', reading now' : ''}" style="--w:${Math.round(17 + Math.min(b.book.pages || 280, 700) / 20)}px;--t:${70 + (n % 28)}%;background:${bg};color:${fg}"><span>${b.book.title}</span></button>`; })}</div>`;
 }

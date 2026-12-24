@@ -100,7 +100,7 @@ export async function createApp({ file = ':memory:', demo = false, env = {}, clo
         const b = Object.values(db.books).find((x) => x.coverId === undefined);
         if (!b) break;
         const m = await findMatch(b, fetcher);
-        change((d) => { const x = d.books[b.id]; if (!x) return; x.coverId ??= m?.coverId || null; x.olKey ||= m?.olKey || null; x.year ||= m?.year || null; x.pages ||= m?.pages || null; });
+        change((d) => { for (const x of Object.values(d.books)) if (x.key === b.key && x.coverId === undefined) { x.coverId = m?.coverId || null; x.olKey ||= m?.olKey || null; x.year ||= m?.year || null; x.pages ||= m?.pages || null; } });
         await new Promise((r) => setTimeout(r, 300));
       }
     } catch { /* Open Library is down or blocked: the drawn cover stays, and we try again later */ }
